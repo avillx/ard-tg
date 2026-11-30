@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.domain.chat import Tool, ToolArgs
+from ardtg.domain.tool import ToolExecutionError
 
 if TYPE_CHECKING:
     import logging
@@ -49,7 +50,11 @@ class SendStickerTool(Tool):
         if file_id is None:
             return f"has no sticker for {emoji}"
 
-        _ = self._bot.send_sticker(self._chat_id, file_id)
+        try:
+            _ = self._bot.send_sticker(self._chat_id, file_id)
+        except Exception as err:
+            raise ToolExecutionError() from err
+
         return "sticker sended"
 
 

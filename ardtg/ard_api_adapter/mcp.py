@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.mcp import list_mcp_servers
-from ardtg.domain.mcp import MCPRepo
+from ardtg.domain.mcp import MCPRepo, MCPError
 
 if TYPE_CHECKING:
     import logging
@@ -26,7 +26,11 @@ class AgentAPIMCPListAdapter(MCPRepo):
         """Return the MCP servers known to the agent."""
         self._logger.info("MCP servers requested")
 
-        mcp_servers = list_mcp_servers.sync(client=self._agent_client)
+        try:
+            mcp_servers = list_mcp_servers.sync(client=self._agent_client)
+        except Exception as err:
+            raise MCPError() from err
+
         if mcp_servers is None:
             return []
 

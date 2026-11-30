@@ -7,6 +7,8 @@ from telebot import types as telebot_types
 
 from ardtg.domain.chat import Tool, ToolArgs
 
+from ardtg.domain.tool import ToolExecutionError
+
 
 class FSToolsFactory:
     def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
@@ -38,7 +40,10 @@ class TelegramFileTool(Tool,ABC):
             return "path is required"
         with Path(p).open("rb") as f:
             input_file = telebot_types.InputFile(f)
-            self._send_file(input_file)
+            try:
+                self._send_file(input_file)
+            except Exception as err:
+                raise ToolExecutionError() from err
         return "sended"
 
 class SendPhotoTool(TelegramFileTool):

@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING, Protocol, override
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.domain.profile import ProfileStatement
-
 DEFAULT_SESSION_TTL: float = 600
 
 
@@ -20,15 +18,6 @@ class SessionCreator(Protocol):
         ...
 
 
-class SessionStatement(ABC):
-    @abstractmethod
-    def get_session_id(self) -> str:
-        pass
-
-    @abstractmethod
-    def get_unexpired_session_id(self) -> str:
-        pass
-
 class ProfileStatement(Protocol):
     def get_selected_profile(self) -> str:
         ...
@@ -38,6 +27,15 @@ class TimeProvider(Protocol):
     def now(self) -> float:
         ...
 
+
+class SessionStatement(ABC):
+    @abstractmethod
+    def get_session_id(self) -> str:
+        pass
+
+    @abstractmethod
+    def get_unexpired_session_id(self) -> str:
+        pass
 
 class SystemTime:
     def now(self) -> float:

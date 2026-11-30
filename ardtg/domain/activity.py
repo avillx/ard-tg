@@ -4,6 +4,9 @@ from datetime import UTC, datetime
 from attr import dataclass
 
 
+class ActivityError(Exception):
+    pass
+
 @dataclass(frozen=True, slots=True)
 class ActivityRecord:
     date: str
@@ -24,4 +27,8 @@ class TodayActivity:
 
     def get_activity(self) -> list[ActivityRecord]:
         today = datetime.now(UTC)
-        return self._repo.get_activity(from_=today)
+        try:
+            activity = self._repo.get_activity(from_=today)
+        except Exception as err:
+            raise ActivityError() from err
+        return activity

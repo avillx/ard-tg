@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, override
 
-from ardtg.domain.chat import CompletionEvent, ErrorEvent, Event
+from ardtg.domain.chat import CompletionEvent, ErrorEvent, Event, StreamError
 
 if TYPE_CHECKING:
     import logging
@@ -49,7 +49,13 @@ class ConsolidationService(Consolidator):
     @override
     def consolidate(self, handler: ConsolidationEventHandler):
         self._logger.info("consolidation requested")
-        for ev in self._consolidation_streamer.consolidate():
+
+        try:
+            stream = self._consolidation_streamer.consolidate()
+        except Exception as err:
+            raise StreamError() from err
+
+        for ev in stream:
             try:
                 self._process_event(handler, ev)
             except Exception as e:

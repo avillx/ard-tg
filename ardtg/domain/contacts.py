@@ -16,6 +16,9 @@ class AlreadyExistContactError(ValueError):
     pass
 
 
+class ContactsError(Exception):
+    pass
+
 class ContactRepo(ABC):
     @abstractmethod
     def get_contacts(self) -> list[Contact]:
@@ -52,12 +55,15 @@ class ContactService(ContactStore, ContactSink):
 
     @override
     def contacts(self) -> list[Contact]:
-        return self._repo.get_contacts()
+        try:
+            contacts = self._repo.get_contacts()
+        except Exception as err:
+            raise ContactsError("can't get contacts") from err
+        return contacts
 
     @override
     def add_contact(self, chat_id: int, name: str):
-
-        contacts = self._repo.get_contacts()
+        contacts = self.contacts()
         exist = False
         for contact in contacts:
             if contact.chat_id == chat_id:
@@ -72,6 +78,6 @@ class ContactService(ContactStore, ContactSink):
         try:
             self._repo.save_contacts(contacts)
         except Exception as err:
-            raise Exception("new contact recieved but not saved") from err
+            raise ContactsError("new contact recieved but not saved") from err
 
         self._logger.warning("added %s:%s", name, chat_id)

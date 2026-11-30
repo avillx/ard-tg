@@ -4,6 +4,12 @@ from typing import override
 from ardtg.domain.chat import ContentPart, ProvidedToolCallEvent, Tool, ToolResult
 
 
+class ToolExecutionError(Exception):
+    pass
+
+class ToolSinkError(Exception):
+    pass
+
 class ToolResultSink(ABC):
     @abstractmethod
     def send_result(self, res: ToolResult) -> None:
@@ -33,11 +39,14 @@ class ProvidedToolExecutor(ToolExecutor):
         if isinstance(tool, Tool):
             try:
                 text_result = tool.execute(event.args)
-            except Exception as e:  # noqa: BLE001 - tool code is arbitrary
-                text_result = f"tool error: {e}"
+            except ToolExecutionError as err:
+                text_result = f"tool error: {err}"
 
         content = ContentPart(image_url="", text=text_result)
 
         result = ToolResult(result_id=event.result_id, content=[content])
 
-        self._sink.send_result(result)
+        try:
+            self._sink.send_result(result)
+        except Exception as err:
+            raise ToolSinkError("Tool executed, but agent not recieve result") from err

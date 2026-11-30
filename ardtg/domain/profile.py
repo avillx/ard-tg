@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import override
 
 from attr import dataclass
 
+
+class ProfileError(Exception):
+    pass
 
 @dataclass(frozen=True, slots=True)
 class Profile:
@@ -17,13 +19,7 @@ class ProfileRepo(ABC):
         pass
 
 
-class ProfileSetter(ABC):
-    @abstractmethod
-    def set_profile(self, profile_id: str):
-        pass
-
-
-class ProfileService(ProfileSetter):
+class ProfileService:
     _selected_profile: str
     _profile_repo: ProfileRepo
 
@@ -31,7 +27,6 @@ class ProfileService(ProfileSetter):
         self._profile_repo = profile_repo
         self._selected_profile = ""
 
-    @override
     def set_profile(self, profile_id: str):
         # selected none profile, thats ok
         if profile_id == "":
@@ -39,8 +34,13 @@ class ProfileService(ProfileSetter):
             return
 
         found = False
-        for p in self._profile_repo.all_profiles():
-            if p.name == profile_id:
+        try:
+            profiles = self._profile_repo.all_profiles()
+        except Exception as err:
+            raise ProfileError() from err
+
+        for profile in profiles:
+            if profile.name == profile_id:
                 found = True
                 break
 
@@ -49,6 +49,5 @@ class ProfileService(ProfileSetter):
 
         self._selected_profile = profile_id
 
-    @override
     def get_selected_profile(self) -> str:
         return self._selected_profile

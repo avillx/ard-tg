@@ -3,6 +3,9 @@ from abc import ABC, abstractmethod
 from attr import dataclass
 
 
+class TaskError(Exception):
+    pass
+
 @dataclass(frozen=True, slots=True)
 class Task:
     name: str

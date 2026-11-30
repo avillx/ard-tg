@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol, override
 
 import telebot.types as telebot_types
 
@@ -7,11 +7,15 @@ from ardtg.telegram.service import CallBackQueryHandler, CommandPrompter, Messag
 if TYPE_CHECKING:
     import telebot
 
-    from ardtg.domain.profile import ProfileRepo, ProfileSetter
+    from ardtg.domain.profile import ProfileRepo
 
 BUTTON_PREFIX = "profile"
 _COMMAND = "profile"
 
+
+class ProfileSetter(Protocol):
+    def set_profile(self, profile_id: str):
+        ...
 
 class ShowProfileHandler(MessageHandler, CommandPrompter):
     _profile_source: ProfileRepo

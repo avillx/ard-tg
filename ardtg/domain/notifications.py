@@ -37,7 +37,7 @@ class BotNotifier(Notifier):
         """Send a notification message with the given text to the selected chat."""
         try:
             self._sender.send(self._notify_chat_id, text)
-        except Exception as e:  # noqa: BLE001 - notification must never break the bot
+        except Exception as e:  # noqa: BLE001 - notification must never break the bot, swallow it.
             self._logger.error("Failed notify about bot up: %s", e)
 
     @override

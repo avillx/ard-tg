@@ -14,10 +14,6 @@ ToolArgs = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 ResultID = str
 ToolSchema = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 
-
-class StreamError(Exception):
-    pass
-
 @dataclass(frozen=True, slots=True)
 class ToolResult:
     result_id: ResultID
@@ -157,6 +153,8 @@ class ChatStreamer(ABC):
 class HandlerError(Exception):
     pass
 
+class StreamError(Exception):
+    pass
 
 class Chat(ABC):
     @abstractmethod
@@ -199,11 +197,17 @@ class ChatService(Chat):
         """
         session_id = self._session_statement.get_unexpired_session_id()
         self._logger.info("chat started with session: %s", session_id)
-        for ev in self._chat_streamer.chat(
-            request=request,
-            session_id=session_id,
-            tools=provided_tools,
-        ):
+
+        try:
+            stream = self._chat_streamer.chat(
+                request=request,
+                session_id=session_id,
+                tools=provided_tools,
+            )
+        except Exception as err:
+            raise StreamError() from err
+
+        for ev in stream:
             try:
                 self._handle_event(event_handler, ev)
             except Exception as err:
