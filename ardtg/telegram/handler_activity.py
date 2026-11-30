@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING, override
 
 import telebot
-from telebot.formatting import format_text
 import telebot.types as telebot_types
+from telebot.formatting import format_text
 
+from ardtg.domain.activity import ActivityError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ class ActivityHandler(MessageHandler, CommandPrompter):
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             today_activity = self._today_activity.get_activity()
-        except Exception as err:
+        except ActivityError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get today activity")
             raise err
 

@@ -2,11 +2,10 @@ from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.profiles import list_profiles
 from ardtg.ard_api.types import Unset
-from ardtg.domain.profile import Profile, ProfileRepo
+from ardtg.domain.profile import DEFAULT_PROFILE, Profile, ProfileRepo
 
 if TYPE_CHECKING:
     from ardtg.ard_api import Client
-
 
 class AgentAPIProfileAdapter(ProfileRepo):
     _agent_client: Client
@@ -25,13 +24,12 @@ class AgentAPIProfileAdapter(ProfileRepo):
             raise Exception("agent respond nothing")
 
         result: list[Profile] = []
-        for profile_id, profile_data in resp.additional_properties.items():
+        for profile_name, profile_data in resp.additional_properties.items():
             desc = "" if isinstance(profile_data.description, Unset) else profile_data.description
             result.append(
                 Profile(
-                    name=profile_id,
+                    name=profile_name,
                     description=desc,
                 )
             )
-
         return result

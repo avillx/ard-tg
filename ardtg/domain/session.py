@@ -3,23 +3,31 @@ import time
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Protocol, override
 
+
 if TYPE_CHECKING:
     import logging
 
-DEFAULT_SESSION_TTL: float = 600
+    from ardtg.domain.profile import ProfileName
+    from ardtg.domain.profile import DEFAULT_PROFILE
 
+DEFAULT_SESSION_TTL: float = 600
+NO_SESSION = sentinel("NO_SESSION")
+
+SessionID = str
 
 class SuperfluousSetSessionError(Exception):
     pass
 
+class SessionCreationError(Exception):
+    pass
 
 class SessionCreator(Protocol):
-    def new_session(self, profile_id: str, instruction: str) -> str:
+    def new_session(self, profile_name: ProfileName | DEFAULT_PROFILE, instruction: str) -> str:
         ...
 
 
 class ProfileStatement(Protocol):
-    def get_selected_profile(self) -> str:
+    def get_selected_profile(self) -> ProfileName | DEFAULT_PROFILE:
         ...
 
 
@@ -30,11 +38,11 @@ class TimeProvider(Protocol):
 
 class SessionStatement(ABC):
     @abstractmethod
-    def get_session_id(self) -> str:
+    def get_session_id(self) -> SessionID | NO_SESSION:
         pass
 
     @abstractmethod
-    def get_unexpired_session_id(self) -> str:
+    def get_unexpired_session_id(self) -> SessionID:
         pass
 
 class SystemTime:
@@ -45,10 +53,10 @@ class SystemTime:
 class SessionService(SessionStatement):
     """Service with session management responsibility."""
 
-    _profile_id: str
+    _profile_name: ProfileName | DEFAULT_PROFILE
     _profile_statement: ProfileStatement
     _session_creator: SessionCreator
-    _actual_session: str
+    _actual_session: SessionID | NO_SESSION
     _last_update: float
     _life_time: float
     _instruction: str
@@ -70,63 +78,76 @@ class SessionService(SessionStatement):
         self._session_creator = session_creator
         self._life_time = life_time
         self._last_update = 0.0
-        self._actual_session = ""
+        self._actual_session = NO_SESSION
         self._mutex = threading.Lock()
         self._instruction = instruction
         self._additional_time = 0.0
         self._time = SystemTime() if time is None else time
 
-        self._profile_id = profile_statement.get_selected_profile()
+        self._profile_name = profile_statement.get_selected_profile()
         self._profile_statement = profile_statement
 
     def drop_session(self):
         """Drop the current session and set it to None."""
         with self._mutex:
-            self._actual_session = ""
+            self._actual_session = NO_SESSION
+            self._additional_time = 0.0
+            self._life_time = 0.0
 
-    def set_session_id(self, session_id: str, additional_time: float = 0.0):
+    def set_session_id(self, session_id: SessionID, additional_time: float = 0.0):
         """Set the session id as the actual session
 
         additional_time extends the time to live of the set session
         """
-        if self._is_actual() and session_id == self.get_session_id():
-            raise SuperfluousSetSessionError()
-
         with self._mutex:
+            if session_id == self._actual_session and not self._is_session_expires():
+                raise SuperfluousSetSessionError()
+
             self._additional_time = additional_time
             self._last_update = self._time.now()
             self._actual_session = session_id
 
     @override
-    def get_session_id(self) -> str:
+    def get_session_id(self) -> SessionID | NO_SESSION:
         """Return the currently set session."""
         with self._mutex:
             return self._actual_session
 
     @override
-    def get_unexpired_session_id(self) -> str:
+    def get_unexpired_session_id(self) -> SessionID:
         """Get the session, creating a new one when it is unset or expired."""
         with self._mutex:
-            profile_is_actual = self._profile_statement.get_selected_profile() == self._profile_id
-            actual_session_is_unset = self._actual_session == ""
-            actual_session_is_expires = not self._is_actual()
+            selected_profile = self._profile_statement.get_selected_profile()
 
-            if actual_session_is_unset or actual_session_is_expires or not profile_is_actual:
-                self._new_session()
+            if (
+                self._actual_session is NO_SESSION
+                or self._is_session_expires()
+                or self._profile_name != selected_profile
+            ):
+                self._actual_session = self._new_session()
+                return self._actual_session
 
             self._last_update = self._time.now()
-            self._additional_time = 0.0  # set zero cause last_time is upddated.
+            self._additional_time = 0.0
             return self._actual_session
 
-    def _is_actual(self) -> bool:
+
+    def _is_session_expires(self) -> bool:
         now = self._time.now()
         idle_time = now - (self._additional_time + self._last_update)
-        return idle_time <= self._life_time
+        return idle_time > self._life_time
 
-    def _new_session(self):
-        self._profile_id = self._profile_statement.get_selected_profile()
-        self._actual_session = self._session_creator.new_session(
-            instruction=self._instruction,
-            profile_id=self._profile_id,
-        )
+    def _new_session(self) -> SessionID:
+        self._profile_name = self._profile_statement.get_selected_profile()
+
+        try:
+            session_id =  self._session_creator.new_session(
+                instruction=self._instruction,
+                profile_name=self._profile_name,
+            )
+
+        except Exception as err:
+            raise SessionCreationError() from err
+
         self._logger.info("created new session with id: %s", self._actual_session)
+        return session_id

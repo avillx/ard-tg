@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING, override
 
 import telebot
-from telebot.formatting import format_text, escape_markdown
 import telebot.types as telebot_types
+from telebot.formatting import escape_markdown, format_text
 
+from ardtg.domain.task import TaskError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -35,13 +36,9 @@ class TasksHandler(MessageHandler, CommandPrompter):
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             task_list = self._task_list_service.list()
-        except Exception as err:
+        except TaskError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get tasks")
             raise err
-
-        if len(task_list) <= 0:
-            _ = bot.send_message(message.chat.id, "♻️ Agent return no tasks")
-            return
 
         if len(task_list) <= 0:
             _ = bot.send_message(message.chat.id, "♻️ Has no tasks")
@@ -49,7 +46,7 @@ class TasksHandler(MessageHandler, CommandPrompter):
 
         for task in task_list:
             response = format_text(
-                f"**♻️ Task:** {task.name}",
+                f"**### ♻️ {task.name}",
                 f"**Schedule:** {escape_markdown(task.schedule)}",
                 f"**State:** {"Enabled" if task.active else "Disabled"}",
                 f"**Execution:** {"Once" if task.oneshot else "Regular"}",

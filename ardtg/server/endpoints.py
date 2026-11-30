@@ -31,15 +31,10 @@ class WebhookHandler(EndpointHandler):
     _bot: telebot.TeleBot
     _secret_token: str
 
-    def __init__(self, bot: telebot.TeleBot, webhook_url: str):
+    def __init__(self, bot: telebot.TeleBot, webhook_url: str, secret_token: str):
         super().__init__()
-        self._secret_token = secrets.token_hex(32)
         self._bot = bot
-        _ = bot.remove_webhook()
-        _ = bot.set_webhook(
-            url=webhook_url,
-            secret_token=self._secret_token,
-        )
+        self._secret_token = secret_token
 
     @override
     def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa

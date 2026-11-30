@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING, override
 
 import telebot
-from telebot.formatting import escape_markdown,format_text
 import telebot.types as telebot_types
+from telebot.formatting import escape_markdown, format_text
 
+from ardtg.domain.mcp import MCPError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ class MCPHandler(MessageHandler, CommandPrompter):
 
         try:
             mcp_servers_list = self._mcp_repo.mcp_list()
-        except Exception as err:
+        except MCPError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get mcp's")
             raise err
 

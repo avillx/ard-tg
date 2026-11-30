@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, override
 
 from telebot.handler_backends import BaseMiddleware, CancelUpdate
 
-from ardtg.domain.contacts import AlreadyExistContactError, ContactSink
+from ardtg.domain.contacts import AlreadyExistContactError, ContactSink,ContactsError
 
 if TYPE_CHECKING:
     import logging
@@ -77,7 +77,7 @@ class UserContactKeeper(BaseMiddleware):
         except AlreadyExistContactError:
             # Thats mean is a already known contact. no need to save it
             return
-        except Exception as err:  # noqa: BLE001
+        except ContactsError as err:
             self._logger.error("can't save contact: %s",err)
             return
 

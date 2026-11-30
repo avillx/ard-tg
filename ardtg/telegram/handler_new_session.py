@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING, Protocol, override
 
+from ardtg.domain.session import SessionCreationError, SessionStatement
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -50,7 +51,7 @@ class NewSessionHandler(MessageHandler, CommandPrompter):
         session_id = self._session_statement.get_session_id()
         try:
             self._interruptor.interrupt(session_id)
-        except Exception as err:
+        except SessionCreationError as err:
             msg = "⚠️ Agent error: can't interrupt previus session\n"
             msg += "  new session is not created"
             _ = bot.send_message(message.chat.id, msg)

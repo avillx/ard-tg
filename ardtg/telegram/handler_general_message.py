@@ -1,8 +1,9 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Protocol, override
 
-from ardtg.domain.chat import Chat, ContentPart, HandlerError, Tool
-from ardtg.telegram.attachments import Attachment, extract_attachments
+from ardtg.domain.chat import Chat, ContentPart, HandlerError, StreamError, Tool
+from ardtg.storage.filestorage import StorageError
+from ardtg.telegram.attachments import Attachment, NoAttachmentPathError, extract_attachments
 from ardtg.telegram.chat_event_handler import TelegramEventHandler
 from ardtg.telegram.rich_message import RichMessage
 from ardtg.telegram.service import MessageHandler
@@ -75,7 +76,7 @@ class GeneralMessageHandler(MessageHandler):
                 _ = bot.send_message(message.chat.id, "⚠️ Gateway error")
                 self._logger.error("gateway handler exception: %s", err)
 
-            except Exception as err:  # noqa: BLE001 - gateway failure must be reported to the user
+            except StreamError as err:
                 _ = bot.send_message(message.chat.id, "⚠️ Agent error")
                 self._logger.error("agent exception: %s", err)
 
@@ -133,9 +134,14 @@ class GeneralMessageHandler(MessageHandler):
                 self._storage.save(att.get_file_name(), att.get_bytes())
                 attachments_info.append(f"attachment tmp/{att.get_file_name()} saved")
 
-            except Exception as e:  # noqa: BLE001 - storage backend is pluggable
-                self._logger.error("cant save attachment %s", e)
-                attachments_info.append("can't save attachment, gateway problem")
+            except NoAttachmentPathError as err:
+                self._logger.error("cant get attachment %s from telegram", err)
+                attachments_info.append("can't get attachment, telegram problem")
+
+            except StorageError as err:
+                self._logger.error("cant save attachment %s", err)
+                attachments_info.append("can't save attachment, agent gateway problem, not telegram")
+
         return attachments_info
 
     def _produce_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:

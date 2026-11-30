@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from domain.profile import DEFAULT_PROFILE, ProfileName
+
 from ardtg.ard_api.api.sessions import create_session
 from ardtg.ard_api.models import (
     CreateSessionBody,
@@ -11,7 +13,6 @@ from ardtg.ard_api.models import (
 if TYPE_CHECKING:
     from ardtg.ard_api import Client
 
-
 class AgentAPINewSession:
     _agent_client: Client
 
@@ -19,11 +20,12 @@ class AgentAPINewSession:
         super().__init__()
         self._agent_client = agent_client
 
-    def new_session(self, profile_id: str, instruction: str) -> str:
+    def new_session(self, profile_name: ProfileName | DEFAULT_PROFILE, instruction: str) -> str:
         """Request a new session from the agent and return its id."""
 
+        profile_name_external = profile_name if profile_name is not DEFAULT_PROFILE else ""
         create_session_request = CreateSessionBody(
-            profile_id=profile_id,
+            profile_id=profile_name_external,
             instruction=instruction,
         )
 

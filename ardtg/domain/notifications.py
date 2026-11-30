@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, override
 
+from ardtg.domain.sender import SendError
+
 if TYPE_CHECKING:
     import logging
 
@@ -37,8 +39,8 @@ class BotNotifier(Notifier):
         """Send a notification message with the given text to the selected chat."""
         try:
             self._sender.send(self._notify_chat_id, text)
-        except Exception as e:  # noqa: BLE001 - notification must never break the bot, swallow it.
-            self._logger.error("Failed notify about bot up: %s", e)
+        except SendError as err:
+            self._logger.error("Failed notify about bot up: %s", err)
 
     @override
     def notify_about_up(self) -> None:

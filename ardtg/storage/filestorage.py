@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, override
 if TYPE_CHECKING:
     import logging
 
+class StorageError(Exception):
+    pass
 
 class Storage(ABC):
     @abstractmethod
@@ -31,21 +33,26 @@ class FileStorage(Storage):
 
     @override
     def save(self, file_path: str, data: bytes):
-        path = Path(self._storage_path) / file_path
+        try:
+            path = Path(self._storage_path) / file_path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("wb") as f:
+                _ = f.write(data)
 
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("wb") as f:
-            _ = f.write(data)
+        except Exception as err:
+            raise StorageError() from err
 
         self._logger.info("saved %s", path)
 
     @override
     def get(self, file_path: str) -> bytes:
-        path = Path(self._storage_path) / file_path
+        try:
+            path = Path(self._storage_path) / file_path
+            with path.open("rb") as f:
+                data = f.read()
 
-        with path.open("rb") as f:
-            data = f.read()
+        except Exception as err:
+            raise StorageError() from err
 
         self._logger.info("readed %s", path)
-
         return data

@@ -1,6 +1,8 @@
 from typing import TYPE_CHECKING, override
 
+from ardtg.domain.interruption import InterruptError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
+from domain.session import NO_SESSION
 
 if TYPE_CHECKING:
     import telebot
@@ -36,10 +38,13 @@ class InterruptHandler(MessageHandler, CommandPrompter):
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         session_id = self._session_statement.get_session_id()
+        if session_id is NO_SESSION:
+            _ = bot.send_message(message.chat.id, "⚠️ Session is not set to interrupt")
+            return
 
         try:
             self._interruptor.interrupt(session_id)
-        except Exception as err:
+        except InterruptError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't interrupt session")
             raise err
 

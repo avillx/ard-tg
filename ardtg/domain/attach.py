@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Protocol, override
 
 from ardtg.domain.sender import SendError
-from ardtg.domain.session import SuperfluousSetSessionError
+from ardtg.domain.session import SessionID, SuperfluousSetSessionError
 
 if TYPE_CHECKING:
     import logging
@@ -11,13 +11,13 @@ if TYPE_CHECKING:
 
 
 class SessionDefiner(Protocol):
-    def set_session_id(self, session_id: str, additional_time: float = 0.0) -> None:
+    def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None:
         ...
 
 
 class Attacher(ABC):
     @abstractmethod
-    def attach(self, session_id: str, chat_id: int, message: str, await_time: float) -> None:
+    def attach(self, session_id: SessionID, chat_id: int, message: str, await_time: float) -> None:
         pass
 
 class AttachError(Exception):
@@ -45,7 +45,7 @@ class AttachService(Attacher):
         self._sender = sender
 
     @override
-    def attach(self, session_id: str, chat_id: int, message: str, await_time: float) -> None:
+    def attach(self, session_id: SessionID, chat_id: int, message: str, await_time: float) -> None:
         try:
             self._session_definer.set_session_id(session_id=session_id, additional_time=await_time)
         except SuperfluousSetSessionError as err:

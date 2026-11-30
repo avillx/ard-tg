@@ -28,8 +28,9 @@ class BotApp:
     _http_server: NiceHTTPServer
     _logger: logging.Logger
     _notifier: Notifier
+    _secret_webhook_token: str | None
     _telegram_service: TelegramService
-    _use_webhook: bool
+    _webhook_url: str | None
 
     def __init__(
         self,
@@ -44,7 +45,7 @@ class BotApp:
         self._logger = logger.getChild("BotApp")
         self._notifier = notifier
         self._bot = bot
-        self._use_webhook = False
+        self._webhook_url = webhook_url
         self._http_server = NiceHTTPServer(logger)
         self._telegram_service = telegram_service
 
@@ -54,8 +55,10 @@ class BotApp:
         self._http_server.post("/attach", AttachSessionHandler(attacher))
         if webhook_url is not None:
             webhook_path = f"/bot/{secrets.token_hex(16)}"
-            self._http_server.post(webhook_path, WebhookHandler(bot, webhook_url + webhook_path))
-            self._use_webhook = True
+            self._secret_webhook_token = secrets.token_hex(32)
+            self._http_server.post(webhook_path,
+                WebhookHandler(bot, webhook_url + webhook_path,self._secret_webhook_token ))
+
 
     def run(self):
         self._telegram_service.run()
@@ -81,7 +84,15 @@ class BotApp:
             self._notifier.notify_about_up()
 
             # Run with only webhook
-            if self._use_webhook:
+            if self._webhook_url is not None:
+                if self._secret_webhook_token is None:
+                    raise ValueError("Secret webhook token must be a not None")
+
+                _ = self._bot.remove_webhook()
+                _ = self._bot.set_webhook(
+                    url=self._webhook_url,
+                    secret_token=self._secret_webhook_token,
+                )
                 self._logger.info("run with webhook")
                 self._http_server.serve_forever()
 

@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Any, Protocol, Self, cast, override
 
 import ardtg.ard_api.models as models
 from ardtg.domain.chat import (
+    NO_IMAGE_URL,
     ChatStreamer,
     CompactionEvent,
     CompletionEvent,
@@ -19,6 +20,7 @@ from ardtg.domain.chat import (
     ToolErrorEvent,
     ToolResultEvent,
 )
+from domain.session import SessionID
 
 if TYPE_CHECKING:
     import logging
@@ -111,12 +113,14 @@ def cast_tool_calls(external: list[models.ToolCall]) -> list[ToolCall]:
 def cast_to_str(external: str | Unset) -> str:
     return external if isinstance(external, str) else ""
 
+def cast_image_url_to_str(external: str | Unset) -> str | NO_IMAGE_URL:
+    return external if isinstance(external, str) else NO_IMAGE_URL
 
 def cast_content_parts(extenral: list[models.ContentPart]) -> list[ContentPart]:
     return [
         ContentPart(
             text=cast_to_str(e.text),
-            image_url=cast_to_str(e.image_url),
+            image_url=cast_image_url_to_str(e.image_url),
         )
         for e in extenral
     ]
@@ -199,7 +203,7 @@ def prepare_tools(tools: list[Tool]) -> list[models.ProvidedToolServer]:
 def prepare_content_part(content_parts: list[ContentPart]) -> list[models.ContentPart]:
     return [
         models.ContentPart(
-            image_url=cp.image_url,
+            image_url=cp.image_url if cp.image_url is not NO_IMAGE_URL else "",
             text=cp.text,
         )
         for cp in content_parts
@@ -222,7 +226,7 @@ class AgentAPIChatStreamer(ChatStreamer):
         self._agent_url = agent_url
         self._agent_client = agent_client
 
-    def _build_url(self, sesssion_id: str) -> str:
+    def _build_url(self, sesssion_id: SessionID) -> str:
         return "/".join(
             [
                 self._agent_url.rstrip("/"),
@@ -236,7 +240,7 @@ class AgentAPIChatStreamer(ChatStreamer):
         self,
         *,
         request: ContentPart,
-        session_id: str,
+        session_id: SessionID,
         tools: list[Tool],
     ) -> Iterator[Event]:
         """Run the agentic loop with the provided tools _DEFAULT_CHAT_STREAM_TIMEOUT

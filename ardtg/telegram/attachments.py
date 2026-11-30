@@ -4,6 +4,8 @@ if TYPE_CHECKING:
     import telebot
     import telebot.types as telebot_types
 
+class NoAttachmentPathError(ValueError):
+    pass
 
 class Attachment:
     _bot: telebot.TeleBot
@@ -41,7 +43,7 @@ class Attachment:
         if self._bytes is None:
             file_info = self._get_file_info()
             if file_info.file_path is None:
-                raise Exception("file_info has no file_path, can't download bytes")
+                raise NoAttachmentPathError("file_info has no file_path, can't download bytes")
             self._bytes = self._bot.download_file(file_info.file_path)
 
         return self._bytes
@@ -50,7 +52,7 @@ class Attachment:
         """Get detailed file info and builds unique file name with file extension"""
         file_info = self._get_file_info()
         if file_info.file_path is None:
-            raise Exception("file_info has no file_path")
+            raise NoAttachmentPathError("file_info has no file_path")
 
         ext = file_info.file_path.split(".")[-1]
 
@@ -61,7 +63,7 @@ class Attachment:
         if self._file_info is None:
             file_info = self._bot.get_file(self._file_id)
             if file_info.file_path is None:
-                raise Exception("telegram return no path to file")
+                raise NoAttachmentPathError("telegram return no path to file")
             self._file_info = file_info
 
         return self._file_info

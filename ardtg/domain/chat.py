@@ -8,11 +8,18 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from ardtg.domain.interruption import Interruptor
-    from ardtg.domain.session import SessionStatement
+    from ardtg.domain.session import SessionID, SessionStatement
 
 ToolArgs = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 ResultID = str
 ToolSchema = dict[str, Any]  # pyright: ignore[reportExplicitAny]
+NO_IMAGE_URL = sentinel("NO_IMAGE_URL")
+
+class HandlerError(Exception):
+    pass
+
+class StreamError(Exception):
+    pass
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
@@ -46,7 +53,7 @@ class Tool(ABC):
 
 @dataclass(frozen=True, slots=True)
 class ContentPart:
-    image_url: str
+    image_url: str | NO_IMAGE_URL
     text: str
 
 
@@ -143,18 +150,17 @@ class EventHandler(ABC):
     def process_provided_toolcall(self, event: ProvidedToolCallEvent):
         pass
 
-
 class ChatStreamer(ABC):
     @abstractmethod
-    def chat(self, *, request: ContentPart, session_id: str, tools: list[Tool]) -> Iterator[Event]:
+    def chat(
+        self,
+        *,
+        request: ContentPart,
+        session_id: SessionID,
+        tools: list[Tool],
+    ) -> Iterator[Event]:
         pass
 
-
-class HandlerError(Exception):
-    pass
-
-class StreamError(Exception):
-    pass
 
 class Chat(ABC):
     @abstractmethod
