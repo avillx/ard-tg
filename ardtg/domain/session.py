@@ -3,37 +3,35 @@ import time
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Protocol, override
 
-
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.domain.profile import ProfileName
-    from ardtg.domain.profile import DEFAULT_PROFILE
+    from ardtg.domain.profile import DEFAULT_PROFILE, ProfileName
 
 DEFAULT_SESSION_TTL: float = 600
 NO_SESSION = sentinel("NO_SESSION")
 
 SessionID = str
 
+
 class SuperfluousSetSessionError(Exception):
     pass
+
 
 class SessionCreationError(Exception):
     pass
 
+
 class SessionCreator(Protocol):
-    def new_session(self, profile_name: ProfileName | DEFAULT_PROFILE, instruction: str) -> str:
-        ...
+    def new_session(self, profile_name: ProfileName | DEFAULT_PROFILE, instruction: str) -> str: ...
 
 
 class ProfileStatement(Protocol):
-    def get_selected_profile(self) -> ProfileName | DEFAULT_PROFILE:
-        ...
+    def get_selected_profile(self) -> ProfileName | DEFAULT_PROFILE: ...
 
 
 class TimeProvider(Protocol):
-    def now(self) -> float:
-        ...
+    def now(self) -> float: ...
 
 
 class SessionStatement(ABC):
@@ -44,6 +42,7 @@ class SessionStatement(ABC):
     @abstractmethod
     def get_unexpired_session_id(self) -> SessionID:
         pass
+
 
 class SystemTime:
     def now(self) -> float:
@@ -131,7 +130,6 @@ class SessionService(SessionStatement):
             self._additional_time = 0.0
             return self._actual_session
 
-
     def _is_session_expires(self) -> bool:
         now = self._time.now()
         idle_time = now - (self._additional_time + self._last_update)
@@ -141,7 +139,7 @@ class SessionService(SessionStatement):
         self._profile_name = self._profile_statement.get_selected_profile()
 
         try:
-            session_id =  self._session_creator.new_session(
+            session_id = self._session_creator.new_session(
                 instruction=self._instruction,
                 profile_name=self._profile_name,
             )

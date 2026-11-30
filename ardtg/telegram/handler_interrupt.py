@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.domain.interruption import InterruptError
+from ardtg.domain.session import NO_SESSION
 from ardtg.telegram.service import CommandPrompter, MessageHandler
-from domain.session import NO_SESSION
 
 if TYPE_CHECKING:
     import telebot

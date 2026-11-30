@@ -48,9 +48,9 @@ class TasksHandler(MessageHandler, CommandPrompter):
             response = format_text(
                 f"**### ♻️ {task.name}",
                 f"**Schedule:** {escape_markdown(task.schedule)}",
-                f"**State:** {"Enabled" if task.active else "Disabled"}",
-                f"**Execution:** {"Once" if task.oneshot else "Regular"}",
-                f"**Recipients:** {format_text(*task.recipients, ",")}",
+                f"**State:** {'Enabled' if task.active else 'Disabled'}",
+                f"**Execution:** {'Once' if task.oneshot else 'Regular'}",
+                f"**Recipients:** {format_text(*task.recipients, ',')}",
                 f"**Description:** {escape_markdown(task.description)}",
             )
             rich_message_input = telebot_types.InputRichMessage(

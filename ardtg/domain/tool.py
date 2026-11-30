@@ -7,8 +7,10 @@ from ardtg.domain.chat import ContentPart, ProvidedToolCallEvent, Tool, ToolResu
 class ToolExecutionError(Exception):
     pass
 
+
 class ToolSinkError(Exception):
     pass
+
 
 class ToolResultSink(ABC):
     @abstractmethod

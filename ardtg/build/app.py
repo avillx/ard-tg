@@ -56,9 +56,10 @@ class BotApp:
         if webhook_url is not None:
             webhook_path = f"/bot/{secrets.token_hex(16)}"
             self._secret_webhook_token = secrets.token_hex(32)
-            self._http_server.post(webhook_path,
-                WebhookHandler(bot, webhook_url + webhook_path,self._secret_webhook_token ))
-
+            self._http_server.post(
+                webhook_path,
+                WebhookHandler(bot, webhook_url + webhook_path, self._secret_webhook_token),
+            )
 
     def run(self):
         self._telegram_service.run()
@@ -99,11 +100,12 @@ class BotApp:
             # Run with infinity polling
             else:
                 self._logger.info("run with polling")
+
                 def polling():
                     self._bot.infinity_polling(none_stop=True)
+
                 threading.Thread(target=polling, daemon=True).start()
                 self._http_server.serve_forever()
-
 
         finally:
             notify_about_down()

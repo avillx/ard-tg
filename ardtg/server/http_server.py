@@ -16,6 +16,7 @@ HTTP_STATUS_FORBIDDEN = 403
 HTTP_STATUS_NOT_FOUND = 404
 HTTP_STATUS_INTERNAL_ERROR = 500
 
+
 class Response:
     _code: int
 
@@ -64,8 +65,10 @@ class EndpointHandler(ABC):
     def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
         pass
 
+
 class ServeError(Exception):
     pass
+
 
 class NiceHTTPServer:
     _logger: logging.Logger
@@ -89,7 +92,7 @@ class NiceHTTPServer:
         try:
             self._stdlib_server.serve_forever()
         except Exception as err:
-            self._logger.error("serve error: %s",err)
+            self._logger.error("serve error: %s", err)
             raise ServeError() from err
 
     def _build_ugly_stdlib_server(self) -> ThreadingHTTPServer:
@@ -107,7 +110,7 @@ class NiceHTTPServer:
             def do_POST(self):
                 self.respond_with_routes(post_routes)
 
-            def respond_with_routes(self,handler_map:dict[str, EndpointHandler]):
+            def respond_with_routes(self, handler_map: dict[str, EndpointHandler]):
                 handler = handler_map.get(self.path)
                 if handler is None:
                     self.send_response(HTTP_STATUS_NOT_FOUND)

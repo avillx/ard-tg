@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
 _TOOL_ARG_REPRESENT_LENGHT = 50
 
+
 class TelegramEventHandler(EventHandler):
     """Event handler that renders agent responses as Telegram rich messages."""
 
@@ -90,7 +91,6 @@ class TelegramEventHandler(EventHandler):
     def process_error(self, err: ErrorEvent):
         msg = f"\n\n⚠️ agent error: {fmt.escape_markdown(err.cause)}"
         self._rich_message.extend_draft(msg)
-
 
 
 def tool_call_repr(call: ToolCall) -> str:

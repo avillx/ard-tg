@@ -44,9 +44,7 @@ class ActivityHandler(MessageHandler, CommandPrompter):
             _ = bot.send_message(message.chat.id, "🗂 Agent has no activity for today")
             return
 
-        rich_message = telebot_types.InputRichMessage(
-            markdown=format_text(*today_activity,"\n\n")
-        )
+        rich_message = telebot_types.InputRichMessage(markdown=format_text(*today_activity, "\n\n"))
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,

@@ -7,6 +7,7 @@ from attr import dataclass
 class ActivityError(Exception):
     pass
 
+
 @dataclass(frozen=True, slots=True)
 class ActivityRecord:
     date: str

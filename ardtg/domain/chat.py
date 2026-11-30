@@ -15,11 +15,14 @@ ResultID = str
 ToolSchema = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 NO_IMAGE_URL = sentinel("NO_IMAGE_URL")
 
+
 class HandlerError(Exception):
     pass
 
+
 class StreamError(Exception):
     pass
+
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
@@ -149,6 +152,7 @@ class EventHandler(ABC):
     @abstractmethod
     def process_provided_toolcall(self, event: ProvidedToolCallEvent):
         pass
+
 
 class ChatStreamer(ABC):
     @abstractmethod

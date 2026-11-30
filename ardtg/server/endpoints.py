@@ -1,6 +1,5 @@
 import hmac
 import json
-import secrets
 from typing import TYPE_CHECKING, Any, override
 
 import telebot

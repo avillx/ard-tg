@@ -4,8 +4,10 @@ if TYPE_CHECKING:
     import telebot
     import telebot.types as telebot_types
 
+
 class NoAttachmentPathError(ValueError):
     pass
+
 
 class Attachment:
     _bot: telebot.TeleBot

@@ -87,7 +87,6 @@ def build_app(cfg: Config) -> BotApp:
             )
         )
 
-
     bot.setup_middleware(
         UserContactKeeper(
             contact_sink=contact_service,

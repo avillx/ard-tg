@@ -1,7 +1,5 @@
 from typing import TYPE_CHECKING
 
-from domain.profile import DEFAULT_PROFILE, ProfileName
-
 from ardtg.ard_api.api.sessions import create_session
 from ardtg.ard_api.models import (
     CreateSessionBody,
@@ -9,9 +7,11 @@ from ardtg.ard_api.models import (
     Error,
     ValidationError,
 )
+from ardtg.domain.profile import DEFAULT_PROFILE, ProfileName
 
 if TYPE_CHECKING:
     from ardtg.ard_api import Client
+
 
 class AgentAPINewSession:
     _agent_client: Client

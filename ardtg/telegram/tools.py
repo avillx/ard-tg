@@ -6,7 +6,6 @@ import telebot
 from telebot import types as telebot_types
 
 from ardtg.domain.chat import Tool, ToolArgs
-
 from ardtg.domain.tool import ToolExecutionError
 
 
@@ -28,10 +27,9 @@ class FSToolsFactory:
         ]
 
 
-class TelegramFileTool(Tool,ABC):
+class TelegramFileTool(Tool, ABC):
     @abstractmethod
-    def _send_file(self,input_file: telebot_types.InputFile) -> None:
-        ...
+    def _send_file(self, input_file: telebot_types.InputFile) -> None: ...
 
     @override
     def execute(self, args: ToolArgs) -> str:
@@ -45,6 +43,7 @@ class TelegramFileTool(Tool,ABC):
             except Exception as err:
                 raise ToolExecutionError() from err
         return "sended"
+
 
 class SendPhotoTool(TelegramFileTool):
     _bot: telebot.TeleBot
@@ -69,7 +68,7 @@ class SendPhotoTool(TelegramFileTool):
         )
 
     @override
-    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+    def _send_file(self, input_file: telebot_types.InputFile) -> None:
         _ = self._bot.send_photo(chat_id=self._chat_id, photo=input_file)
 
 
@@ -96,7 +95,7 @@ class SendFileTool(TelegramFileTool):
         )
 
     @override
-    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+    def _send_file(self, input_file: telebot_types.InputFile) -> None:
         _ = self._bot.send_document(chat_id=self._chat_id, document=input_file)
 
 
@@ -123,5 +122,5 @@ class SendVoiceTool(TelegramFileTool):
         )
 
     @override
-    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+    def _send_file(self, input_file: telebot_types.InputFile) -> None:
         _ = self._bot.send_voice(chat_id=self._chat_id, voice=input_file)

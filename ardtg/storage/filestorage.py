@@ -5,8 +5,10 @@ from typing import TYPE_CHECKING, override
 if TYPE_CHECKING:
     import logging
 
+
 class StorageError(Exception):
     pass
+
 
 class Storage(ABC):
     @abstractmethod

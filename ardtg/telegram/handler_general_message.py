@@ -20,8 +20,7 @@ if TYPE_CHECKING:
 
 
 class TelegramToolFactory(Protocol):
-    def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
-        ...
+    def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]: ...
 
 
 class GeneralMessageHandler(MessageHandler):
@@ -140,7 +139,9 @@ class GeneralMessageHandler(MessageHandler):
 
             except StorageError as err:
                 self._logger.error("cant save attachment %s", err)
-                attachments_info.append("can't save attachment, agent gateway problem, not telegram")
+                attachments_info.append(
+                    "can't save attachment, agent gateway problem, not telegram"
+                )
 
         return attachments_info
 

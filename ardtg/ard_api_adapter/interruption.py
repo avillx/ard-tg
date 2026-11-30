@@ -2,12 +2,12 @@ from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.chat import interrupt_chat
 from ardtg.domain.interruption import InterruptError, Interruptor
-from domain.session import SessionID
 
 if TYPE_CHECKING:
     import logging
 
     from ardtg.ard_api import Client
+    from ardtg.domain.session import SessionID
 
 
 class AgentAPIInterruption(Interruptor):

@@ -20,7 +20,6 @@ from ardtg.domain.chat import (
     ToolErrorEvent,
     ToolResultEvent,
 )
-from domain.session import SessionID
 
 if TYPE_CHECKING:
     import logging
@@ -28,6 +27,7 @@ if TYPE_CHECKING:
 
     from ardtg.ard_api import Client
     from ardtg.ard_api.types import Unset
+    from ardtg.domain.session import SessionID
 
 _DEFAULT_CHAT_STREAM_TIMEOUT = 10000
 
@@ -113,8 +113,10 @@ def cast_tool_calls(external: list[models.ToolCall]) -> list[ToolCall]:
 def cast_to_str(external: str | Unset) -> str:
     return external if isinstance(external, str) else ""
 
+
 def cast_image_url_to_str(external: str | Unset) -> str | NO_IMAGE_URL:
     return external if isinstance(external, str) else NO_IMAGE_URL
+
 
 def cast_content_parts(extenral: list[models.ContentPart]) -> list[ContentPart]:
     return [
@@ -261,7 +263,7 @@ class AgentAPIChatStreamer(ChatStreamer):
             timeout=_DEFAULT_CHAT_STREAM_TIMEOUT,
         ) as response:
             if response.status_code != 200:
-                raise StreamError("agent api error",response.status_code,response.text)
+                raise StreamError("agent api error", response.status_code, response.text)
             for line in response.iter_lines():
                 # keepalive strings is empty
                 if line == "":

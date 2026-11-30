@@ -7,8 +7,10 @@ import telebot.types as telebot_types
 if TYPE_CHECKING:
     import logging
 
+
 class SendDraftError(Exception):
     pass
+
 
 class SendMessageError(Exception):
     pass
@@ -38,7 +40,6 @@ class RichMessage:
         self._is_finally_sended = False
         self._logger = logger.getChild("Telegram.RichMessage")
 
-
     def extend_draft(self, text: str) -> None:
         if text == "":
             return
@@ -51,7 +52,7 @@ class RichMessage:
         draft = "\n\n".join(self._text_drafts)
         self._send_draft(draft)
 
-    def _send_draft(self,text: str):
+    def _send_draft(self, text: str):
         rich_message = telebot_types.InputRichMessage(
             markdown=text,
         )
@@ -62,7 +63,7 @@ class RichMessage:
         except Exception as err:
             raise SendDraftError() from err
 
-    def send_final_message(self,text: str|None = None) -> None:
+    def send_final_message(self, text: str | None = None) -> None:
         if self._is_finally_sended:
             return
 
@@ -77,7 +78,6 @@ class RichMessage:
             self._send_with_fallback(text)
 
         self._is_finally_sended = True
-
 
     def _send_with_fallback(self, text: str) -> None:
         try:

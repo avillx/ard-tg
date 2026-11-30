@@ -1,10 +1,10 @@
 from typing import TYPE_CHECKING, override
 
+from ardtg.domain.chat import HandlerError, StreamError
 from ardtg.domain.consolidation import ConsolidationEventHandler, Consolidator
 from ardtg.telegram.rich_message import RichMessage
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 from ardtg.telegram.typing_action import TypingAction
-from ardtg.domain.chat import StreamError,HandlerError
 
 if TYPE_CHECKING:
     import logging
@@ -73,15 +73,15 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
                 )
 
             except StreamError as err:
-                self.raise_on_consolidate_err(rich_message,err)
+                self.raise_on_consolidate_err(rich_message, err)
             except HandlerError as err:
-                self.raise_on_consolidate_err(rich_message,err)
+                self.raise_on_consolidate_err(rich_message, err)
             else:
                 rich_message.send_final_message("💾 Consolidation done")
             finally:
                 typing_action.stop_typing()
 
-    def raise_on_consolidate_err(self,rich_message: RichMessage, err: StreamError | HandlerError):
+    def raise_on_consolidate_err(self, rich_message: RichMessage, err: StreamError | HandlerError):
         rich_message.send_final_message("💾 Consolidation done with errors")
-        self._logger.error("consolidation failed with error: %s",err)
+        self._logger.error("consolidation failed with error: %s", err)
         raise err

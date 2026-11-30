@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.mcp import list_mcp_servers
-from ardtg.domain.mcp import MCPRepo, MCPError
+from ardtg.domain.mcp import MCPError, MCPRepo
 
 if TYPE_CHECKING:
     import logging

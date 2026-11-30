@@ -29,8 +29,8 @@ _COMMAND = "profile"
 
 
 class ProfileSetter(Protocol):
-    def set_profile(self, profile_name: ProfileName):
-        ...
+    def set_profile(self, profile_name: ProfileName): ...
+
 
 class ShowProfileHandler(MessageHandler, CommandPrompter):
     _profile_source: ProfileRepo
@@ -46,7 +46,6 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-
     @override
     def handle(self, message: Message, bot: telebot.TeleBot) -> None:
 
@@ -56,9 +55,7 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get profiles")
             raise err
 
-        rich_message = InputRichMessage(
-            markdown=self._built_message(profiles)
-        )
+        rich_message = InputRichMessage(markdown=self._built_message(profiles))
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,
@@ -66,26 +63,21 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
             reply_markup=self._built_markup(profiles),
         )
 
-    def _built_message(self,profiles: list[Profile]) -> str:
+    def _built_message(self, profiles: list[Profile]) -> str:
         return format_text(
             "### 👤 Agent profiles:",
             *[
                 f"- **{p.name}**: {p.description}"
-                for p in profiles if p.name is not DEFAULT_PROFILE
-            ]
+                for p in profiles
+                if p.name is not DEFAULT_PROFILE
+            ],
         )
 
-
-    def _built_markup(self,profiles: list[Profile]) -> InlineKeyboardMarkup:
+    def _built_markup(self, profiles: list[Profile]) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
-            row_width=1,
-            inline_keyboard=[
-                [
-                    profile_to_button(profile)
-                    for profile in profiles
-                ]
-            ]
+            row_width=1, inline_keyboard=[[profile_to_button(profile) for profile in profiles]]
         )
+
 
 def is_profile_callback(call: CallbackQuery):
     if not isinstance(call.data, str):
@@ -166,6 +158,7 @@ def resolve_chat_id(q: CallbackQuery) -> int | None:
         return None
 
     return q.message.chat.id
+
 
 def profile_to_button(profile: Profile) -> InlineKeyboardButton:
     profile_name = profile.name if profile.name is not DEFAULT_PROFILE else "default"

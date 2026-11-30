@@ -7,11 +7,14 @@ DEFAULT_PROFILE = sentinel("DEFAULT_PROFILE")
 
 ProfileName = str
 
+
 class ListProfileError(Exception):
     pass
 
+
 class ProfileNotExistError(ValueError):
     pass
+
 
 @dataclass(frozen=True, slots=True)
 class Profile:

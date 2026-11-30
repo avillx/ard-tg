@@ -11,14 +11,14 @@ if TYPE_CHECKING:
 
 
 class SessionDefiner(Protocol):
-    def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None:
-        ...
+    def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None: ...
 
 
 class Attacher(ABC):
     @abstractmethod
     def attach(self, session_id: SessionID, chat_id: int, message: str, await_time: float) -> None:
         pass
+
 
 class AttachError(Exception):
     pass

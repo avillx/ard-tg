@@ -50,9 +50,7 @@ class MCPHandler(MessageHandler, CommandPrompter):
         for name in mcp_servers_list:
             response.append(escape_markdown(f"- {name}"))
 
-        rich_message = telebot_types.InputRichMessage(
-            markdown=format_text(*response)
-        )
+        rich_message = telebot_types.InputRichMessage(markdown=format_text(*response))
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,

@@ -19,6 +19,7 @@ class AlreadyExistContactError(ValueError):
 class ContactsError(Exception):
     pass
 
+
 class ContactRepo(ABC):
     @abstractmethod
     def get_contacts(self) -> list[Contact]:

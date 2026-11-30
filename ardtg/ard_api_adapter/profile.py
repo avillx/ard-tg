@@ -2,10 +2,11 @@ from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.profiles import list_profiles
 from ardtg.ard_api.types import Unset
-from ardtg.domain.profile import DEFAULT_PROFILE, Profile, ProfileRepo
+from ardtg.domain.profile import Profile, ProfileRepo
 
 if TYPE_CHECKING:
     from ardtg.ard_api import Client
+
 
 class AgentAPIProfileAdapter(ProfileRepo):
     _agent_client: Client

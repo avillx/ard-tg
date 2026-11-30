@@ -8,6 +8,7 @@ if TYPE_CHECKING:
 class InterruptError(Exception):
     pass
 
+
 class Interruptor(ABC):
     @abstractmethod
     def interrupt(self, session_id: SessionID) -> None:
