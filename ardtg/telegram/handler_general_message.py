@@ -1,6 +1,5 @@
-from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol, override
 
 from ardtg.domain.chat import Chat, ContentPart, HandlerError, Tool
 from ardtg.telegram.attachments import Attachment, extract_attachments
@@ -19,10 +18,9 @@ if TYPE_CHECKING:
     from ardtg.storage.filestorage import Storage
 
 
-class TelegramToolFactory(ABC):
-    @abstractmethod
+class TelegramToolFactory(Protocol):
     def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
-        pass
+        ...
 
 
 class GeneralMessageHandler(MessageHandler):
@@ -74,11 +72,11 @@ class GeneralMessageHandler(MessageHandler):
                 self._run_chat(rich_message, typing_action, bot, message)
 
             except HandlerError as err:
-                _ = bot.send_message(message.chat.id, "⚠️ gateway problem")
+                _ = bot.send_message(message.chat.id, "⚠️ Gateway error")
                 self._logger.error("gateway handler exception: %s", err)
 
             except Exception as err:  # noqa: BLE001 - gateway failure must be reported to the user
-                _ = bot.send_message(message.chat.id, "⚠️ agent problem")
+                _ = bot.send_message(message.chat.id, "⚠️ Agent error")
                 self._logger.error("agent exception: %s", err)
 
             finally:

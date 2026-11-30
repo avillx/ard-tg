@@ -18,7 +18,7 @@ class AgentAPIMCPListAdapter(MCPRepo):
         client: Client,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger
+        self._logger = logger.getChild("AgentAPI.MCP")
         self._agent_client = client
 
     @override

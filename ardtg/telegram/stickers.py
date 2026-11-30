@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.domain.chat import Tool, ToolArgs
-from ardtg.telegram.handler_general_message import TelegramToolFactory
 
 if TYPE_CHECKING:
     import logging
@@ -54,7 +53,7 @@ class SendStickerTool(Tool):
         return "sticker sended"
 
 
-class StickerToolsFactory(TelegramToolFactory):
+class StickerToolsFactory:
     _sticker_pack_name: str | None
     _sticker_packs: dict[str, dict[str, str]]
     _logger: logging.Logger
@@ -68,7 +67,6 @@ class StickerToolsFactory(TelegramToolFactory):
         self._logger = logger.getChild("Telegram.StickerCache")
         self._sticker_pack_name = sticker_pack_name
 
-    @override
     def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
         pack = self._resolve_pack(bot)
         if pack is None:

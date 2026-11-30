@@ -18,7 +18,7 @@ class AgentAPITaskListAdapter(TasksListService):
         client: Client,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger
+        self._logger = logger.getChild("AgentAPI.TaskList")
         self._agent_client = client
 
     @override

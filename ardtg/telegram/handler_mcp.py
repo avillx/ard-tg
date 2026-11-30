@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 import telebot
-import telebot.formatting as fmt
+from telebot.formatting import escape_markdown,format_text
 import telebot.types as telebot_types
 
 from ardtg.telegram.service import CommandPrompter, MessageHandler
@@ -34,14 +34,26 @@ class MCPHandler(MessageHandler, CommandPrompter):
 
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
-        mcp_servers_list = self._mcp_repo.mcp_list()
+
+        try:
+            mcp_servers_list = self._mcp_repo.mcp_list()
+        except Exception as err:
+            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get mcp's")
+            raise err
 
         if len(mcp_servers_list) <= 0:
             _ = bot.send_message(message.chat.id, "⚒️ Has no mcp servers")
             return
 
-        response: list[str] = [fmt.mbold("⚒️ MCP servers:")]
+        response: list[str] = ["## ⚒️ MCP servers:"]
         for name in mcp_servers_list:
-            response.append(fmt.escape_markdown(f"- {name}"))
+            response.append(escape_markdown(f"- {name}"))
 
-        _ = bot.send_message(message.chat.id, fmt.format_text(*response))
+        rich_message = telebot_types.InputRichMessage(
+            markdown=format_text(*response)
+        )
+
+        _ = bot.send_rich_message(
+            chat_id=message.chat.id,
+            rich_message=rich_message,
+        )

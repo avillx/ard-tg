@@ -1,12 +1,14 @@
 from typing import TYPE_CHECKING, override
 
-from ardtg.domain.attach import MessangerBot
+from telebot.formatting import escape_markdown
+
+from ardtg.domain.sender import Sender
 
 if TYPE_CHECKING:
     import telebot
 
 
-class TelegramMessangerBot(MessangerBot):
+class TelegramMessangeSenderBot(Sender):
     _bot: telebot.TeleBot
 
     def __init__(self, bot: telebot.TeleBot) -> None:
@@ -15,4 +17,7 @@ class TelegramMessangerBot(MessangerBot):
 
     @override
     def send(self, chat_id: int, message: str):
-        _ = self._bot.send_message(chat_id=chat_id, text=message)
+        _ = self._bot.send_message(
+            chat_id=chat_id,
+            text=escape_markdown(message),
+        )

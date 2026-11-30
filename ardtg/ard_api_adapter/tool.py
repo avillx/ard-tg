@@ -23,7 +23,7 @@ class AgentAPIResultSink(ToolResultSink):
     ) -> None:
         super().__init__()
         self._client = client
-        self._logger = logger
+        self._logger = logger.getChild("AgentAPI.ResultSink")
 
     @override
     def send_result(self, res: ToolResult) -> None:

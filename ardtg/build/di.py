@@ -34,12 +34,12 @@ from ardtg.telegram.handler_mcp import MCPHandler
 from ardtg.telegram.handler_new_session import NewSessionHandler
 from ardtg.telegram.handler_profile import SetProfileHandler, ShowProfileHandler
 from ardtg.telegram.handler_tasks import TasksHandler
-from ardtg.telegram.messanger_bot import TelegramMessangerBot
 from ardtg.telegram.middleware import (
     LoggingMiddleware,
     UserContactKeeper,
     UserWhitelistMiddleware,
 )
+from ardtg.telegram.sender import TelegramMessangeSenderBot
 from ardtg.telegram.service import TELEGRAM_GUIDE, BasicHandler, TelegramService
 from ardtg.telegram.stickers import StickerToolsFactory
 from ardtg.telegram.tools import FSToolsFactory
@@ -79,12 +79,6 @@ def build_app(cfg: Config) -> BotApp:
         logger=logger,
     )
 
-    bot.setup_middleware(
-        UserContactKeeper(
-            contact_sink=contact_service,
-        )
-    )
-
     if len(cfg.allowed_chats) > 0:
         bot.setup_middleware(
             UserWhitelistMiddleware(
@@ -92,6 +86,14 @@ def build_app(cfg: Config) -> BotApp:
                 logger=logger,
             )
         )
+
+
+    bot.setup_middleware(
+        UserContactKeeper(
+            contact_sink=contact_service,
+            logger=logger,
+        )
+    )
 
     agent_api_client = Client(base_url=cfg.agent_url)
 
@@ -101,14 +103,14 @@ def build_app(cfg: Config) -> BotApp:
         profile_repo=profile_repo,
     )
 
-    session_repo = AgentAPINewSession(agent_client=agent_api_client)
+    new_agent_session = AgentAPINewSession(agent_client=agent_api_client)
 
     session_service = SessionService(
         profile_statement=proifle_service,
         life_time=cfg.session_life_time,
         instruction=TELEGRAM_GUIDE,
         logger=logger,
-        session_creator=session_repo,
+        session_creator=new_agent_session,
         time=SystemTime(),
     )
 
@@ -235,10 +237,10 @@ def build_app(cfg: Config) -> BotApp:
         bot=bot,
     )
 
-    telegram_messanger_bot = TelegramMessangerBot(bot=bot)
+    telegram_messanger_bot = TelegramMessangeSenderBot(bot=bot)
 
     attachment_service = AttachService(
-        messanger_bot=telegram_messanger_bot,
+        sender=telegram_messanger_bot,
         session_definer=session_service,
         logger=logger,
     )
@@ -246,9 +248,9 @@ def build_app(cfg: Config) -> BotApp:
     notifier = PlaceholderNotifier(logger)
     if cfg.notify_chat_id is not None:
         notifier = BotNotifier(
-            messanger_bot=telegram_messanger_bot,
-            logger=logger,
+            sender=telegram_messanger_bot,
             notify_chat_id=cfg.notify_chat_id,
+            logger=logger,
         )
 
     return BotApp(

@@ -11,6 +11,7 @@ from ardtg.domain.chat import (
     LoopExitEvent,
     ProvidedToolCallEvent,
     Tool,
+    ToolCall,
     ToolErrorEvent,
     ToolResultEvent,
 )
@@ -20,6 +21,8 @@ if TYPE_CHECKING:
     from ardtg.telegram.rich_message import RichMessage
     from ardtg.telegram.typing_action import TypingAction
 
+
+_TOOL_ARG_REPRESENT_LENGHT = 50
 
 class TelegramEventHandler(EventHandler):
     """Event handler that renders agent responses as Telegram rich messages."""
@@ -44,36 +47,35 @@ class TelegramEventHandler(EventHandler):
 
     @override
     def process_completion(self, event: CompletionEvent):
-        if event.completion != "":
-            self._rich_message.append_text(event.completion)
+        completion_text = f"\n\n{event.completion}"
 
-        self._rich_message.append_tool_calls(event.tool_calls)
-        self._rich_message.send_draft()
+        for call in event.tool_calls:
+            completion_text += f"\n{tool_call_repr(call)}"
+
+        self._rich_message.extend_draft(completion_text)
 
     @override
     def process_completion_mistake(self, event: CompletionMistakeEvent):
         warn = f"\n\n⚠️ agent make mistake: {fmt.escape_markdown(event.cause)}"
-        self._rich_message.append_text(warn)
-        self._rich_message.send_draft()
+        self._rich_message.extend_draft(warn)
 
     @override
     def process_compaction(self, event: CompactionEvent):
-        self._rich_message.append_text("\n\n⚠️ session compacted")
-        self._rich_message.send_draft()
+        self._rich_message.extend_draft("\n\n⚠️ session compacted")
 
     @override
     def process_tool_error(self, event: ToolErrorEvent):
         warn = f"\n\n⚠️ tool error: {fmt.escape_markdown(event.cause)}"
-        self._rich_message.append_text(warn)
-        self._rich_message.send_draft()
+        self._rich_message.extend_draft(warn)
 
     @override
     def process_loop_exit(self, event: LoopExitEvent):
-        if isinstance(event.cause, str) and event.cause != "":
-            self._rich_message.append_text(f"\n\n⚠️ errors occured: {event.cause}")
-
-        # send if is already done
         self._typing.stop_typing()
+
+        if isinstance(event.cause, str) and event.cause != "":
+            self._rich_message.send_final_message(f"\n\n⚠️ errors occured: {event.cause}")
+            return
+
         self._rich_message.send_final_message()
 
     @override
@@ -87,5 +89,18 @@ class TelegramEventHandler(EventHandler):
     @override
     def process_error(self, err: ErrorEvent):
         msg = f"\n\n⚠️ agent error: {fmt.escape_markdown(err.cause)}"
-        self._rich_message.append_text(msg)
-        self._rich_message.send_draft()
+        self._rich_message.extend_draft(msg)
+
+
+
+def tool_call_repr(call: ToolCall) -> str:
+    call_repr = f"{fmt.escape_markdown(call.tool)}:\n"
+
+    for k, v in call.args.items():  # pyright: ignore[reportAny] - ensure tool scheme is not possible
+        arg_repr = f"{k} = {v}" if hasattr(v, "__repr__") else f"{k}"  # pyright: ignore[reportAny]
+        if len(arg_repr) > _TOOL_ARG_REPRESENT_LENGHT:
+            arg_repr = f"{arg_repr[:_TOOL_ARG_REPRESENT_LENGHT]}..."
+
+        call_repr += f"\n- {fmt.escape_markdown(arg_repr)}"
+
+    return call_repr

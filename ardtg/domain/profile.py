@@ -10,11 +10,6 @@ class Profile:
     description: str
 
 
-class ProfileStatement(ABC):
-    @abstractmethod
-    def get_selected_profile(self) -> str:
-        pass
-
 
 class ProfileRepo(ABC):
     @abstractmethod
@@ -28,7 +23,7 @@ class ProfileSetter(ABC):
         pass
 
 
-class ProfileService(ProfileStatement, ProfileSetter):
+class ProfileService(ProfileSetter):
     _selected_profile: str
     _profile_repo: ProfileRepo
 

@@ -10,7 +10,11 @@ if TYPE_CHECKING:
 # The bot must accept webhook and attach calls from outside, so listen on every interface.
 _SERVER_HOST = "0.0.0.0"  # noqa: S104
 _SERVER_PORT = 8443
-
+HTTP_STATUS_OK = 200
+HTTP_STATUS_BAD_REQUEST = 400
+HTTP_STATUS_FORBIDDEN = 403
+HTTP_STATUS_NOT_FOUND = 404
+HTTP_STATUS_INTERNAL_ERROR = 500
 
 class Response:
     _code: int
@@ -60,6 +64,8 @@ class EndpointHandler(ABC):
     def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
         pass
 
+class ServeError(Exception):
+    pass
 
 class NiceHTTPServer:
     _logger: logging.Logger
@@ -80,7 +86,11 @@ class NiceHTTPServer:
         self._post_routes[endpoint] = handler
 
     def serve_forever(self):
-        self._stdlib_server.serve_forever()
+        try:
+            self._stdlib_server.serve_forever()
+        except Exception as err:
+            self._logger.error("serve error: %s",err)
+            raise ServeError() from err
 
     def _build_ugly_stdlib_server(self) -> ThreadingHTTPServer:
         get_routes = self._get_routes
@@ -92,22 +102,15 @@ class NiceHTTPServer:
                 super().__init__(request, client_address, server)
 
             def do_GET(self):
-
-                handler = get_routes.get(self.path)
-                if handler is None:
-                    self.send_response(404)
-                    self.end_headers()
-                    return
-
-                length = int(self.headers.get("Content-Length", 0))
-                response = handler.handle(self.headers, self.rfile.read(length))
-                response.send(self)
+                self.respond_with_routes(get_routes)
 
             def do_POST(self):
+                self.respond_with_routes(post_routes)
 
-                handler = post_routes.get(self.path)
+            def respond_with_routes(self,handler_map:dict[str, EndpointHandler]):
+                handler = handler_map.get(self.path)
                 if handler is None:
-                    self.send_response(404)
+                    self.send_response(HTTP_STATUS_NOT_FOUND)
                     self.end_headers()
                     return
 

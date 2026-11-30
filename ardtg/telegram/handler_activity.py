@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 import telebot
-import telebot.formatting as fmt
+from telebot.formatting import format_text
 import telebot.types as telebot_types
 
 from ardtg.telegram.service import CommandPrompter, MessageHandler
@@ -33,29 +33,21 @@ class ActivityHandler(MessageHandler, CommandPrompter):
 
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
-        today_activity = self._today_activity.get_activity()
+        try:
+            today_activity = self._today_activity.get_activity()
+        except Exception as err:
+            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get today activity")
+            raise err
 
         if len(today_activity) <= 0:
             _ = bot.send_message(message.chat.id, "🗂 Agent has no activity for today")
             return
 
-        for activity_record in today_activity:
-            response: list[str] = []
-            for line in activity_record.content.split("\n"):
-                if line.find("##", 0, 2) != -1:
-                    line = line.replace("##", "")
-                    line = line.replace(" ", "")
-                    line = fmt.mbold(line)
-                    response.append(line)
-                    continue
+        rich_message = telebot_types.InputRichMessage(
+            markdown=format_text(*today_activity,"\n\n")
+        )
 
-                response.append(fmt.escape_markdown(line))
-
-            response = response[-30:]
-
-            formatted = fmt.format_text(
-                fmt.mbold(f"🗂 Recent activity for {activity_record.date}:"),
-                *response,
-            )
-
-            _ = bot.send_message(message.chat.id, formatted)
+        _ = bot.send_rich_message(
+            chat_id=message.chat.id,
+            rich_message=rich_message,
+        )

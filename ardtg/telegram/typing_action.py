@@ -31,7 +31,7 @@ class TypingAction:
             target=self.typing_loop,
             daemon=True,
         )
-        self._logger = logger.getChild("TypingAction")
+        self._logger = logger.getChild("Telegram.TypingAction")
 
     def typing_loop(self):
         while not self._stop_typing_ev.is_set():

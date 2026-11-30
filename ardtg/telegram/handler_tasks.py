@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 import telebot
-import telebot.formatting as fmt
+from telebot.formatting import format_text, escape_markdown
 import telebot.types as telebot_types
 
 from ardtg.telegram.service import CommandPrompter, MessageHandler
@@ -33,7 +33,12 @@ class TasksHandler(MessageHandler, CommandPrompter):
 
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
-        task_list = self._task_list_service.list()
+        try:
+            task_list = self._task_list_service.list()
+        except Exception as err:
+            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get tasks")
+            raise err
+
         if len(task_list) <= 0:
             _ = bot.send_message(message.chat.id, "♻️ Agent return no tasks")
             return
@@ -43,13 +48,18 @@ class TasksHandler(MessageHandler, CommandPrompter):
             return
 
         for task in task_list:
-            response = fmt.format_text(
-                fmt.mbold("♻️ Task: ") + fmt.escape_markdown(task.name),
-                fmt.mbold("Schedule: ") + fmt.escape_markdown(task.schedule),
-                fmt.mbold("State: ") + ("Enabled" if task.active else "Disabled"),
-                fmt.mbold("Execution: ") + ("Once" if task.oneshot else "Regular"),
-                fmt.mbold("Recipients: ")
-                + fmt.escape_markdown(fmt.format_text(*task.recipients, ",")),
-                fmt.mbold("Description: ") + fmt.escape_markdown(task.description),
+            response = format_text(
+                f"**♻️ Task:** {task.name}",
+                f"**Schedule:** {escape_markdown(task.schedule)}",
+                f"**State:** {"Enabled" if task.active else "Disabled"}",
+                f"**Execution:** {"Once" if task.oneshot else "Regular"}",
+                f"**Recipients:** {format_text(*task.recipients, ",")}",
+                f"**Description:** {escape_markdown(task.description)}",
             )
-            _ = bot.send_message(message.chat.id, response)
+            rich_message_input = telebot_types.InputRichMessage(
+                markdown=response,
+            )
+            _ = bot.send_rich_message(
+                chat_id=message.chat.id,
+                rich_message=rich_message_input,
+            )

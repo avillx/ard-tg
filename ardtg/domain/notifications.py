@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, override
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.domain.attach import MessangerBot
+    from ardtg.domain.sender import Sender
 
 
 class Notifier(ABC):
@@ -18,25 +18,25 @@ class Notifier(ABC):
 
 
 class BotNotifier(Notifier):
-    _messanger_bot: MessangerBot
+    _sender: Sender
     _notify_chat_id: int
     _logger: logging.Logger
 
     def __init__(
         self,
-        messanger_bot: MessangerBot,
+        sender: Sender,
         notify_chat_id: int,
         logger: logging.Logger,
     ) -> None:
         super().__init__()
-        self._messanger_bot = messanger_bot
+        self._sender = sender
         self._notify_chat_id = notify_chat_id
-        self._logger = logger.getChild("Notifier")
+        self._logger = logger.getChild("BotNotifier")
 
     def _notify(self, text: str) -> None:
         """Send a notification message with the given text to the selected chat."""
         try:
-            self._messanger_bot.send(self._notify_chat_id, text)
+            self._sender.send(self._notify_chat_id, text)
         except Exception as e:  # noqa: BLE001 - notification must never break the bot
             self._logger.error("Failed notify about bot up: %s", e)
 
@@ -54,7 +54,7 @@ class PlaceholderNotifier(Notifier):
 
     def __init__(self, logger: logging.Logger) -> None:
         super().__init__()
-        self._logger = logger
+        self._logger = logger.getChild("PlaceholderNotifier")
 
     @override
     def notify_about_up(self) -> None:

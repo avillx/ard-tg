@@ -6,7 +6,16 @@ from typing import TYPE_CHECKING, Any, override
 import telebot
 from telebot import types as telebot_types
 
-from ardtg.server.http_server import EndpointHandler, ErrorResponse, JSONResponse, Response
+from ardtg.server.http_server import (
+    HTTP_STATUS_BAD_REQUEST,
+    HTTP_STATUS_FORBIDDEN,
+    HTTP_STATUS_INTERNAL_ERROR,
+    HTTP_STATUS_OK,
+    EndpointHandler,
+    ErrorResponse,
+    JSONResponse,
+    Response,
+)
 
 if TYPE_CHECKING:
     import logging
@@ -40,7 +49,7 @@ class WebhookHandler(EndpointHandler):
             headers.get("X-Telegram-Bot-Api-Secret-Token", ""),
             self._secret_token,
         ):
-            return Response(403)
+            return Response(HTTP_STATUS_FORBIDDEN)
 
         try:
             json_dictionary = json.loads(body)  # pyright: ignore[reportAny]
@@ -49,10 +58,10 @@ class WebhookHandler(EndpointHandler):
                 raise Exception("telegram send empty update")
 
             self._bot.process_new_updates([update])
-            return Response(200)
+            return Response(HTTP_STATUS_OK)
 
         except Exception:  # noqa: BLE001 - any failure must answer 500
-            return Response(500)
+            return Response(HTTP_STATUS_INTERNAL_ERROR)
 
 
 class AttachSessionHandler(EndpointHandler):
@@ -74,7 +83,7 @@ class AttachSessionHandler(EndpointHandler):
         try:
             request: dict[str, Any] = json.loads(body)  # pyright: ignore[reportExplicitAny, reportAny]
         except Exception:  # noqa: BLE001 - any parse failure means bad request
-            return Response(400)
+            return Response(HTTP_STATUS_BAD_REQUEST)
 
         # get values
         session_id = request.get("session_id")
@@ -84,16 +93,16 @@ class AttachSessionHandler(EndpointHandler):
 
         # validate values
         if not isinstance(session_id, str) or not session_id or session_id == "":
-            return ErrorResponse(400, "bad session_id field")
+            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad session_id field")
 
         if not isinstance(chat_id, int) or not chat_id:
-            return ErrorResponse(400, "bad chat_id field")
+            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad chat_id field")
 
         if not isinstance(message, str) or not message:
-            return ErrorResponse(400, "bad message field")
+            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad message field")
 
-        if not isinstance(await_time, int) or not int:
-            return ErrorResponse(400, "bad await time field")
+        if not isinstance(await_time, int) or not await_time:
+            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad await time field")
 
         try:
             self._attacher.attach(
@@ -103,9 +112,9 @@ class AttachSessionHandler(EndpointHandler):
                 await_time=float(await_time),
             )
         except Exception as e:  # noqa: BLE001 - report the attach failure to the caller
-            return ErrorResponse(400, f"attach {e}")
+            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, f"attach {e}")
 
-        return Response(200)
+        return Response(HTTP_STATUS_OK)
 
 
 class ContactsHandler(EndpointHandler):
@@ -113,7 +122,7 @@ class ContactsHandler(EndpointHandler):
 
     responses:
         - 200 + json
-        - 400
+        - 500
     """
 
     _contact_storage: ContactStore
@@ -128,11 +137,11 @@ class ContactsHandler(EndpointHandler):
     def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
         try:
             contacts = self._contact_storage.contacts()
-            return JSONResponse(200, {"contacts": contacts})
+            return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
 
         except Exception as err:  # noqa: BLE001 - storage backend is pluggable
             self._logger.error("problems with /contacts endpoint: %s", err)
-            return Response(500)
+            return Response(HTTP_STATUS_INTERNAL_ERROR)
 
 
 class HealthHandler(EndpointHandler):
@@ -144,4 +153,4 @@ class HealthHandler(EndpointHandler):
 
     @override
     def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
-        return Response(200)
+        return Response(HTTP_STATUS_OK)

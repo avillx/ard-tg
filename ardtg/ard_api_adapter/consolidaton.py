@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api_adapter.chat import StopStream, determine_internal_response
 from ardtg.domain.consolidation import ConsolidationStreamer
+from domain.chat import StreamError
 
 if TYPE_CHECKING:
     from ardtg.ard_api import Client
@@ -44,6 +45,8 @@ class AgentAPIConsolidationAdapter(ConsolidationStreamer):
             timeout=_DEFAULT_CONSOLIDATION_STREAM_TIMEOUT,
             url=self._endpoint(),
         ) as response:
+            if response.status_code != 200:
+                raise StreamError("agent api error",response.status_code,response.text)
             for line in response.iter_lines():
                 # keepalive strings is empty
                 if line == "":

@@ -15,6 +15,9 @@ ResultID = str
 ToolSchema = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 
 
+class StreamError(Exception):
+    pass
+
 @dataclass(frozen=True, slots=True)
 class ToolResult:
     result_id: ResultID
@@ -203,10 +206,10 @@ class ChatService(Chat):
         ):
             try:
                 self._handle_event(event_handler, ev)
-            except Exception as e:
+            except Exception as err:
                 self._interruptor.interrupt(session_id)
-                self._logger.error("event handling error %s", e)
-                raise HandlerError() from e
+                self._logger.error("event handling error %s", err)
+                raise HandlerError() from err
 
     def _handle_event(self, handler: EventHandler, event: Event):
         match event:

@@ -36,5 +36,11 @@ class InterruptHandler(MessageHandler, CommandPrompter):
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         session_id = self._session_statement.get_session_id()
-        self._interruptor.interrupt(session_id)
+
+        try:
+            self._interruptor.interrupt(session_id)
+        except Exception as err:
+            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't interrupt session")
+            raise err
+
         _ = bot.send_message(message.chat.id, "🚧 Interrupting agent")

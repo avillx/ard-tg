@@ -7,7 +7,7 @@ from ardtg.domain.contacts import AlreadyExistContactError, ContactSink
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.telegram.tools import telebot_types
+    import telebot.types as telebot_types
 
 
 class LoggingMiddleware(BaseMiddleware):
@@ -56,11 +56,13 @@ class UserWhitelistMiddleware(BaseMiddleware):
 
 class UserContactKeeper(BaseMiddleware):
     _contact_sink: ContactSink
+    _logger: logging.Logger
 
-    def __init__(self, contact_sink: ContactSink):
+    def __init__(self, contact_sink: ContactSink,logger: logging.Logger):
         super().__init__()
         self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
         self._contact_sink = contact_sink
+        self._logger = logger.getChild("Telegram.ContactMiddleware")
 
     @override
     def pre_process(self, message: telebot_types.Message, data):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
@@ -74,6 +76,9 @@ class UserContactKeeper(BaseMiddleware):
             self._contact_sink.add_contact(chat_id, name)
         except AlreadyExistContactError:
             # Thats mean is a already known contact. no need to save it
+            return
+        except Exception as err:  # noqa: BLE001
+            self._logger.error("can't save contact: %s",err)
             return
 
     @override

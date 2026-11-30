@@ -1,16 +1,17 @@
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol, override
 
-from ardtg.domain.session import SessionDefiner, SuperfluousSetSessionError
+from ardtg.domain.session import SuperfluousSetSessionError
 
 if TYPE_CHECKING:
     import logging
 
+    from ardtg.domain.sender import Sender
 
-class MessangerBot(ABC):
-    @abstractmethod
-    def send(self, chat_id: int, message: str):
-        pass
+
+class SessionDefiner(Protocol):
+    def set_session_id(self, session_id: str, additional_time: float = 0.0) -> None:
+        ...
 
 
 class Attacher(ABC):
@@ -26,18 +27,18 @@ class AttachService(Attacher):
     """
 
     _session_definer: SessionDefiner
-    _messanger_bot: MessangerBot
+    _sender: Sender
     _logger: logging.Logger
 
     def __init__(
         self,
         session_definer: SessionDefiner,
-        messanger_bot: MessangerBot,
+        sender: Sender,
         logger: logging.Logger,
     ):
         self._session_definer = session_definer
         self._logger = logger.getChild("Attach")
-        self._messanger_bot = messanger_bot
+        self._sender = sender
 
     @override
     def attach(self, session_id: str, chat_id: int, message: str, await_time: float) -> None:
@@ -47,7 +48,7 @@ class AttachService(Attacher):
             raise Exception("Session attach is superfluous. Messages already received") from err
 
         try:
-            self._messanger_bot.send(chat_id, message)
+            self._sender.send(chat_id, message)
         except Exception as err:
             self._logger.error(
                 "send attachment message is failed. session: %s. chat: %s. error: %s",

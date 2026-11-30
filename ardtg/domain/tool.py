@@ -26,7 +26,7 @@ class ProvidedToolExecutor(ToolExecutor):
     def process_provided_toolcall(self, tools: list[Tool], event: ProvidedToolCallEvent):
         tool: Tool | None = None
         for t in tools:
-            if t.name == event.tool:
+            if t.name() == event.tool:
                 tool = t
 
         text_result = f"tool '{event.tool}' is not exist"

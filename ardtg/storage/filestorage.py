@@ -27,7 +27,7 @@ class FileStorage(Storage):
     ) -> None:
         super().__init__()
         self._storage_path = storage_path
-        self._logger = logger.getChild("files")
+        self._logger = logger.getChild("FileStorage")
 
     @override
     def save(self, file_path: str, data: bytes):

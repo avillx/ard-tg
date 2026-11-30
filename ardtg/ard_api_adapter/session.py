@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING
 
 from ardtg.ard_api.api.sessions import create_session
 from ardtg.ard_api.models import (
@@ -7,20 +7,18 @@ from ardtg.ard_api.models import (
     Error,
     ValidationError,
 )
-from ardtg.domain.session import SessionCreator
 
 if TYPE_CHECKING:
     from ardtg.ard_api import Client
 
 
-class AgentAPINewSession(SessionCreator):
+class AgentAPINewSession:
     _agent_client: Client
 
     def __init__(self, agent_client: Client) -> None:
         super().__init__()
         self._agent_client = agent_client
 
-    @override
     def new_session(self, profile_id: str, instruction: str) -> str:
         """Request a new session from the agent and return its id."""
 

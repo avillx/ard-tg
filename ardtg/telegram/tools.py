@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import override
 
@@ -5,11 +6,9 @@ import telebot
 from telebot import types as telebot_types
 
 from ardtg.domain.chat import Tool, ToolArgs
-from ardtg.telegram.handler_general_message import TelegramToolFactory
 
 
-class FSToolsFactory(TelegramToolFactory):
-    @override
+class FSToolsFactory:
     def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
         return [
             SendPhotoTool(
@@ -27,7 +26,22 @@ class FSToolsFactory(TelegramToolFactory):
         ]
 
 
-class SendPhotoTool(Tool):
+class TelegramFileTool(Tool,ABC):
+    @abstractmethod
+    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+        ...
+
+    @override
+    def execute(self, args: ToolArgs) -> str:
+        p = args.get("path")
+        if not isinstance(p, str) or p == "":
+            return "path is required"
+        with Path(p).open("rb") as f:
+            input_file = telebot_types.InputFile(f)
+            self._send_file(input_file)
+        return "sended"
+
+class SendPhotoTool(TelegramFileTool):
     _bot: telebot.TeleBot
     _chat_id: int
 
@@ -50,17 +64,11 @@ class SendPhotoTool(Tool):
         )
 
     @override
-    def execute(self, args: ToolArgs) -> str:
-        p = args.get("path")
-        if not isinstance(p, str) or p == "":
-            return "path is required"
-
-        with Path(p).open("rb") as f:
-            _ = self._bot.send_photo(chat_id=self._chat_id, photo=telebot_types.InputFile(f))
-        return "photo sended"
+    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+        _ = self._bot.send_photo(chat_id=self._chat_id, photo=input_file)
 
 
-class SendFileTool(Tool):
+class SendFileTool(TelegramFileTool):
     _bot: telebot.TeleBot
     _chat_id: int
 
@@ -83,16 +91,11 @@ class SendFileTool(Tool):
         )
 
     @override
-    def execute(self, args: ToolArgs) -> str:
-        p = args.get("path")
-        if not isinstance(p, str) or p == "":
-            return "path is required"
-        with Path(p).open("rb") as f:
-            _ = self._bot.send_document(chat_id=self._chat_id, document=telebot_types.InputFile(f))
-        return "file sended"
+    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+        _ = self._bot.send_document(chat_id=self._chat_id, document=input_file)
 
 
-class SendVoiceTool(Tool):
+class SendVoiceTool(TelegramFileTool):
     _bot: telebot.TeleBot
     _chat_id: int
 
@@ -115,11 +118,5 @@ class SendVoiceTool(Tool):
         )
 
     @override
-    def execute(self, args: ToolArgs) -> str:
-        p = args.get("path")
-        if not isinstance(p, str) or p == "":
-            return "path is required"
-
-        with Path(p).open("rb") as f:
-            _ = self._bot.send_voice(chat_id=self._chat_id, voice=telebot_types.InputFile(f))
-        return "voice sended"
+    def _send_file(self,input_file: telebot_types.InputFile) -> None:
+        _ = self._bot.send_voice(chat_id=self._chat_id, voice=input_file)

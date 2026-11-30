@@ -44,7 +44,7 @@ class ConsolidationService(Consolidator):
         logger: logging.Logger,
     ) -> None:
         self._consolidation_streamer = consolidation_streamer
-        self._logger = logger.getChild("consolidation")
+        self._logger = logger.getChild("Consolidation")
 
     @override
     def consolidate(self, handler: ConsolidationEventHandler):

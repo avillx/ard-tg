@@ -41,7 +41,7 @@ class BotApp:
         bot: telebot.TeleBot,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger.getChild("bot_server")
+        self._logger = logger.getChild("BotApp")
         self._notifier = notifier
         self._bot = bot
         self._use_webhook = False
@@ -56,14 +56,6 @@ class BotApp:
             webhook_path = f"/bot/{secrets.token_hex(16)}"
             self._http_server.post(webhook_path, WebhookHandler(bot, webhook_url + webhook_path))
             self._use_webhook = True
-
-    def serve_http(self):
-        # A serving failure is fatal, so log it and re-raise.
-        try:
-            self._http_server.serve_forever()
-        except Exception as e:
-            self._logger.error("http server is failed %s", e)
-            raise e
 
     def run(self):
         self._telegram_service.run()
@@ -96,8 +88,11 @@ class BotApp:
             # Run with infinity polling
             else:
                 self._logger.info("run with polling")
-                threading.Thread(target=self.serve_http, daemon=True).start()
-                self._bot.infinity_polling(none_stop=True)
+                def polling():
+                    self._bot.infinity_polling(none_stop=True)
+                threading.Thread(target=polling, daemon=True).start()
+                self._http_server.serve_forever()
+
 
         finally:
             notify_about_down()

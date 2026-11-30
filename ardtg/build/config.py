@@ -26,14 +26,21 @@ def _env_value[ValueT](
     try:
         return caster(raw)
     except ValueError as e:
-        raise ConfigError(f"'{name}' must be {type(ValueT).__name__}") from e
+        raise ConfigError(f"'{name}' has wrong type") from e
 
 
 def _env_allowed_chats_ids(environ: Mapping[str, str]) -> list[int]:
     allowed_chats = environ.get("ARDTG_ALLOWED_CHATS")
-    if allowed_chats is None:
+    if allowed_chats is None or allowed_chats == "":
         return []
-    return [int(allowed_chats) for allowed_chats in allowed_chats.split(",")]
+
+    casted_allowed_chats: list[int] = []
+    try:
+        casted_allowed_chats = [int(allowed_chats) for allowed_chats in allowed_chats.split(",")]
+    except ValueError as err:
+        raise ConfigError from err
+
+    return casted_allowed_chats
 
 
 def _env_value_session_ttl(environ: Mapping[str, str]) -> float:
@@ -42,7 +49,10 @@ def _env_value_session_ttl(environ: Mapping[str, str]) -> float:
 
 
 def _optional_env(name: str, environ: Mapping[str, str]) -> str | None:
-    return environ.get(name)
+    value = environ.get(name)
+    if value == "":
+        return None
+    return value
 
 
 def _required_env(name: str, environ: Mapping[str, str]) -> str:

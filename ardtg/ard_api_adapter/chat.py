@@ -12,6 +12,7 @@ from ardtg.domain.chat import (
     Event,
     LoopExitEvent,
     ProvidedToolCallEvent,
+    StreamError,
     Tool,
     ToolArgs,
     ToolCall,
@@ -165,7 +166,7 @@ def cast_to_internal(externtal_event: EventType) -> Event:
             return ToolResultEvent(
                 content=cast_content_parts(externtal_event.result),
             )
-        case models.Error:
+        case models.Error():
             return ErrorEvent(
                 cause=cast_to_str(externtal_event.message),
             )
@@ -217,7 +218,7 @@ class AgentAPIChatStreamer(ChatStreamer):
         logger: logging.Logger,
     ):
         super().__init__()
-        self._logger = logger.getChild("Agent")
+        self._logger = logger.getChild("AgentAPI.ChatSteamer")
         self._agent_url = agent_url
         self._agent_client = agent_client
 
@@ -255,6 +256,8 @@ class AgentAPIChatStreamer(ChatStreamer):
             json=chat_body.to_dict(),
             timeout=_DEFAULT_CHAT_STREAM_TIMEOUT,
         ) as response:
+            if response.status_code != 200:
+                raise StreamError("agent api error",response.status_code,response.text)
             for line in response.iter_lines():
                 # keepalive strings is empty
                 if line == "":

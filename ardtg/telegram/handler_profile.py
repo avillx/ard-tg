@@ -30,10 +30,16 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
 
+        try:
+            profiles = self._profile_source.all_profiles()
+        except Exception as err:
+            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get profiles")
+            raise err
+
         markup = telebot_types.InlineKeyboardMarkup(row_width=1)
         btns: list[telebot_types.InlineKeyboardButton] = []
         msg: str = "### 👤 Agent profiles:\n"
-        for profile in self._profile_source.all_profiles():
+        for profile in profiles:
             msg += f"- **{profile.name}**: {profile.description}\n"
             data = ":".join([BUTTON_PREFIX, profile.name])
             btns.append(
@@ -48,9 +54,15 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
         )
         _ = markup.add(*btns)
 
-        rich_message = telebot_types.InputRichMessage(markdown=msg)
+        rich_message = telebot_types.InputRichMessage(
+            markdown=msg
+        )
 
-        _ = bot.send_rich_message(message.chat.id, rich_message, reply_markup=markup)
+        _ = bot.send_rich_message(
+            chat_id=message.chat.id,
+            rich_message=rich_message,
+            reply_markup=markup,
+        )
 
 
 def is_profile_callback(call: telebot_types.CallbackQuery):
@@ -93,12 +105,17 @@ class SetProfileHandler(CallBackQueryHandler):
             self._profile_setter.set_profile(choice)
         except ValueError:
             _ = bot.answer_callback_query(
-                callback_query_id=call.id, text=f"Profile is not exist: {choice}"
+                callback_query_id=call.id, text=f"⚠️ Profile is not exist: {choice}"
             )
+        except Exception as err:
+            _ = bot.answer_callback_query(
+                callback_query_id=call.id, text="⚠️ Agent error: profile is not set"
+            )
+            raise err
         else:
             _ = bot.answer_callback_query(
                 callback_query_id=call.id,
-                text=f"Coosen profile: {choice}",
+                text=f"👤 Coosen profile: {choice}",
             )
 
         chat_id = resolve_chat_id(call)

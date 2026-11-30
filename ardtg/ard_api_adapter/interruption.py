@@ -18,7 +18,7 @@ class AgentAPIInterruption(Interruptor):
         client: Client,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger
+        self._logger = logger.getChild("AgentAPI.Interruption")
         self._client = client
 
     @override

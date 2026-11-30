@@ -27,13 +27,11 @@ class TelegramConsolidationEventHandler(ConsolidationEventHandler):
     @override
     def process_completion(self, event: CompletionEvent):
         if event.completion != "":
-            self._rich_message.append_text(event.completion)
-            self._rich_message.send_draft()
+            self._rich_message.extend_draft(event.completion)
 
     @override
     def process_error(self, err: ErrorEvent):
-        self._rich_message.append_text(f"⚠️ Consolidator error: {err.cause}")
-        self._rich_message.send_draft()
+        self._rich_message.extend_draft(f"⚠️ Consolidator error: {err.cause}")
 
 
 class ConsolidationHandler(MessageHandler, CommandPrompter):
@@ -65,14 +63,17 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
             draft_id=CONSOLIDATION_DRAFT_ID,
             logger=self._logger,
         )
-        rich_message.append_text("💾 Consolidation started")
+        rich_message.extend_draft("💾 Consolidation...")
 
         with TypingAction(bot, message.chat.id, self._logger) as typing_action:
             try:
                 self._consolidator.consolidate(
                     TelegramConsolidationEventHandler(rich_message=rich_message)
                 )
-
+            except Exception as err:
+                rich_message.send_final_message("💾 Consolidation done with errors")
+                raise err
+            else:
+                rich_message.send_final_message("💾 Consolidation done")
             finally:
-                rich_message.send_final_message()
                 typing_action.stop_typing()

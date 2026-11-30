@@ -7,9 +7,11 @@ import telebot.types as telebot_types
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.domain.chat import ToolCall
+class SendDraftError(Exception):
+    pass
 
-_TOOL_ARG_REPRESENT_LENGHT = 50
+class SendMessageError(Exception):
+    pass
 
 
 class RichMessage:
@@ -34,59 +36,64 @@ class RichMessage:
         self._last_agent_text = ""
         self._text_drafts = []
         self._is_finally_sended = False
-        self._logger = logger
+        self._logger = logger.getChild("Telegram.RichMessage")
 
-    def append_tool_calls(self, calls: list[ToolCall]) -> None:
-        if not calls:
-            return
 
-        for call in calls:
-            self._text_drafts.append(tool_call_repr(call))
-
-    def append_text(self, text: str) -> None:
+    def extend_draft(self, text: str) -> None:
         if text == "":
             return
 
         self._last_agent_text = text
         self._text_drafts.append(text)
+        self._send_reduced_steps()
 
-    def send_draft(self):
+    def _send_reduced_steps(self):
         draft = "\n\n".join(self._text_drafts)
+        self._send_draft(draft)
 
+    def _send_draft(self,text: str):
         rich_message = telebot_types.InputRichMessage(
-            markdown=draft,
+            markdown=text,
         )
-        _ = self._bot.send_rich_message_draft(
-            chat_id=self._chat_id, draft_id=self._draft_id, rich_message=rich_message
-        )
+        try:
+            _ = self._bot.send_rich_message_draft(
+                chat_id=self._chat_id, draft_id=self._draft_id, rich_message=rich_message
+            )
+        except Exception as err:
+            raise SendDraftError() from err
 
-    def send_final_message(self) -> None:
-        text = self._get_final_text()
-        if text is None:
-            return
-
+    def send_final_message(self,text: str|None = None) -> None:
         if self._is_finally_sended:
             return
-        self._send_with_fallback(text)
+
+        if text is None:
+            text = self._last_agent_text
+        if text == "":
+            # Is a decigion, when agent want to say nothing: in case user recieve "..." draft
+            # and after timeout draft expires, this because telegram has no api to immideately
+            # delete message draft
+            self._send_draft("...")
+        else:
+            self._send_with_fallback(text)
+
         self._is_finally_sended = True
 
-    def _get_final_text(self) -> str | None:
-        if self._last_agent_text != "":
-            return self._last_agent_text
-
-        if len(self._text_drafts) > 0:
-            return self._text_drafts[-1]
-
-        return None
 
     def _send_with_fallback(self, text: str) -> None:
         try:
             self._send_rich_message(text)
-        except Exception as e:  # noqa: BLE001 - rich messages are optional for the bot
+        except Exception as err:  # noqa: BLE001 - rich messages are optional for the bot
             # A failed rich message falls back to plain text, which may fail as well and
             # must not break the update processing.
-            self._logger.warning("cant send rich message, fallback is used: %s", e)
+            self._logger.warning("cant send rich message, fallback is used: %s", err)
+        else:
+            return
+
+        try:
             self._send_message(text)
+        except Exception as err:
+            self._logger.warning("cant send simple message, fallback is also fall: %s", err)
+            raise SendMessageError() from err
 
     def _send_message(self, text: str) -> None:
         _ = self._bot.send_message(
@@ -99,16 +106,3 @@ class RichMessage:
             chat_id=self._chat_id,
             rich_message=telebot_types.InputRichMessage(markdown=text),
         )
-
-
-def tool_call_repr(call: ToolCall) -> str:
-    call_repr = f"{fmt.escape_markdown(call.tool)}:\n"
-
-    for k, v in call.args.items():  # pyright: ignore[reportAny] - ensure tool scheme is not possible
-        arg_repr = f"{k} = {v}" if hasattr(v, "__repr__") else f"{k}"  # pyright: ignore[reportAny]
-        if len(arg_repr) > _TOOL_ARG_REPRESENT_LENGHT:
-            arg_repr = f"{arg_repr[:_TOOL_ARG_REPRESENT_LENGHT]}..."
-
-        call_repr += f"\n- {fmt.escape_markdown(arg_repr)}"
-
-    return call_repr

@@ -21,7 +21,7 @@ class AgentAPIActivityRepo(ActivityRepo):
         client: Client,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger
+        self._logger = logger.getChild("AgentAPI.Activity")
         self._agent_client = client
 
     @override

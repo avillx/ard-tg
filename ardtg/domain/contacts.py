@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
-
-from attr import dataclass
 
 if TYPE_CHECKING:
     import logging

@@ -4,4 +4,7 @@
   "postCreateCommand": [
     "python3","-m","pip","install","-e",".[dev]"
   ],
+  "containerEnv": {
+    "PYTHONPYCACHEPREFIX": "/home/vscode/.cache/pycache"
+  },
 }

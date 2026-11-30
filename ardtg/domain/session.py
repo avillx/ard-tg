@@ -1,7 +1,7 @@
 import threading
 import time
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol, override
 
 if TYPE_CHECKING:
     import logging
@@ -15,22 +15,9 @@ class SuperfluousSetSessionError(Exception):
     pass
 
 
-class SessionDropper(ABC):
-    @abstractmethod
-    def drop(self) -> None:
-        pass
-
-
-class SessionDefiner(ABC):
-    @abstractmethod
-    def set_session_id(self, session_id: str, additional_time: float = 0.0) -> None:
-        pass
-
-
-class SessionCreator(ABC):
-    @abstractmethod
+class SessionCreator(Protocol):
     def new_session(self, profile_id: str, instruction: str) -> str:
-        pass
+        ...
 
 
 class SessionStatement(ABC):
@@ -42,20 +29,22 @@ class SessionStatement(ABC):
     def get_unexpired_session_id(self) -> str:
         pass
 
+class ProfileStatement(Protocol):
+    def get_selected_profile(self) -> str:
+        ...
 
-class TimeProvider(ABC):
-    @abstractmethod
+
+class TimeProvider(Protocol):
     def now(self) -> float:
-        pass
+        ...
 
 
-class SystemTime(TimeProvider):
-    @override
+class SystemTime:
     def now(self) -> float:
         return time.monotonic()
 
 
-class SessionService(SessionStatement, SessionDefiner, SessionDropper):
+class SessionService(SessionStatement):
     """Service with session management responsibility."""
 
     _profile_id: str
@@ -77,7 +66,7 @@ class SessionService(SessionStatement, SessionDefiner, SessionDropper):
         instruction: str,
         logger: logging.Logger,
         session_creator: SessionCreator,
-        time: TimeProvider,
+        time: TimeProvider | None = None,
     ):
         self._logger = logger.getChild("Sessions")
         self._session_creator = session_creator
@@ -87,18 +76,16 @@ class SessionService(SessionStatement, SessionDefiner, SessionDropper):
         self._mutex = threading.Lock()
         self._instruction = instruction
         self._additional_time = 0.0
-        self._time = time
+        self._time = SystemTime() if time is None else time
 
         self._profile_id = profile_statement.get_selected_profile()
         self._profile_statement = profile_statement
 
-    @override
-    def drop(self):
+    def drop_session(self):
         """Drop the current session and set it to None."""
         with self._mutex:
             self._actual_session = ""
 
-    @override
     def set_session_id(self, session_id: str, additional_time: float = 0.0):
         """Set the session id as the actual session
 
