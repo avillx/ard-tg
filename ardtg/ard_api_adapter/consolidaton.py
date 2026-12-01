@@ -1,17 +1,19 @@
 from typing import TYPE_CHECKING, override
 
-from domain.chat import StreamError
-
 from ardtg.ard_api_adapter.chat import StopStream, determine_internal_response
-from ardtg.domain.consolidation import ConsolidationStreamer
+from ardtg.domain.consolidation import ChatStatus, Consolidator
 
 if TYPE_CHECKING:
+    import logging
+    from collections.abc import Iterator
+
     from ardtg.ard_api import Client
+    from ardtg.domain.chat import Event
 
 _DEFAULT_CONSOLIDATION_STREAM_TIMEOUT = 10000
 
 
-class AgentAPIConsolidationAdapter(ConsolidationStreamer):
+class AgentAPIConsolidationAdapter(Consolidator):
     _agent_client: Client
     _agent_url: str
 
@@ -19,7 +21,10 @@ class AgentAPIConsolidationAdapter(ConsolidationStreamer):
         self,
         client: Client,
         agent_url: str,
+        chat_status: ChatStatus,
+        logger: logging.Logger,
     ) -> None:
+        super().__init__(chat_status,logger)
         self._agent_client = client
         self._agent_url = agent_url
 
@@ -33,7 +38,7 @@ class AgentAPIConsolidationAdapter(ConsolidationStreamer):
         )
 
     @override
-    def consolidate(self):
+    def _run_consolidation(self) -> Iterator[Event]:
         """Start agent memory consolidation immediately
 
         Completions are flushed into the on_completion callback
@@ -47,7 +52,7 @@ class AgentAPIConsolidationAdapter(ConsolidationStreamer):
             url=self._endpoint(),
         ) as response:
             if response.status_code != 200:
-                raise StreamError("agent api error", response.status_code, response.text)
+                raise Exception("agent api error", response.status_code, response.text)
             for line in response.iter_lines():
                 # keepalive strings is empty
                 if line == "":

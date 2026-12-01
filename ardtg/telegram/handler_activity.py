@@ -35,7 +35,7 @@ class ActivityHandler(MessageHandler, CommandPrompter):
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
-            today_activity = self._today_activity.get_activity()
+            today_activity = self._today_activity.get_today_activity()
         except ActivityError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get today activity")
             raise err

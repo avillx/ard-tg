@@ -4,16 +4,17 @@ from typing import TYPE_CHECKING, Any, Protocol, Self, cast, override
 import ardtg.ard_api.models as models
 from ardtg.domain.chat import (
     NO_IMAGE_URL,
-    ChatStreamer,
+    Chat,
     CompactionEvent,
     CompletionEvent,
     CompletionMistakeEvent,
+    ConsolidationStatus,
     ContentPart,
     ErrorEvent,
     Event,
     LoopExitEvent,
     ProvidedToolCallEvent,
-    StreamError,
+    SessionStatement,
     Tool,
     ToolArgs,
     ToolCall,
@@ -25,9 +26,12 @@ if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator, Mapping
 
+    from domain.interruption import Interruptor
+
     from ardtg.ard_api import Client
     from ardtg.ard_api.types import Unset
     from ardtg.domain.session import SessionID
+
 
 _DEFAULT_CHAT_STREAM_TIMEOUT = 10000
 
@@ -212,19 +216,20 @@ def prepare_content_part(content_parts: list[ContentPart]) -> list[models.Conten
     ]
 
 
-class AgentAPIChatStreamer(ChatStreamer):
+class AgentAPIChatAdapter(Chat):
     _agent_url: str
     _agent_client: Client
-    _logger: logging.Logger
 
     def __init__(
         self,
         agent_url: str,
         agent_client: Client,
+        session_statement: SessionStatement,
+        consolidation_status: ConsolidationStatus,
+        interruptor: Interruptor,
         logger: logging.Logger,
     ):
-        super().__init__()
-        self._logger = logger.getChild("AgentAPI.ChatSteamer")
+        super().__init__(session_statement,interruptor,consolidation_status,logger)
         self._agent_url = agent_url
         self._agent_client = agent_client
 
@@ -238,7 +243,7 @@ class AgentAPIChatStreamer(ChatStreamer):
         )
 
     @override
-    def chat(
+    def _run_chat_stream(
         self,
         *,
         request: ContentPart,
@@ -263,7 +268,7 @@ class AgentAPIChatStreamer(ChatStreamer):
             timeout=_DEFAULT_CHAT_STREAM_TIMEOUT,
         ) as response:
             if response.status_code != 200:
-                raise StreamError("agent api error", response.status_code, response.text)
+                raise Exception("agent api error", response.status_code, response.text)
             for line in response.iter_lines():
                 # keepalive strings is empty
                 if line == "":

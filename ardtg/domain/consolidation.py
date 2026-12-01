@@ -1,12 +1,25 @@
+import threading
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol
 
-from ardtg.domain.chat import CompletionEvent, ErrorEvent, Event, StreamError
+from ardtg.domain.chat import CompletionEvent, ErrorEvent, Event
 
 if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator
 
+
+class ConsolidationHandlerError(Exception):
+    pass
+
+class ConsolidationStreamError(Exception):
+    pass
+
+class ConsolidationRunningChatError(Exception):
+    pass
+
+class ConsolidationAlreadyRunningChatError(Exception):
+    pass
 
 class ConsolidationEventHandler(ABC):
     @abstractmethod
@@ -18,49 +31,82 @@ class ConsolidationEventHandler(ABC):
         pass
 
 
-class ConsolidationEventError(Exception):
-    pass
+class ChatStatus(Protocol):
+    def is_chat_running(self)-> bool: ...
 
+class ConsolidatorStatus:
+    """ConsolidatorStatus is a glue code for avoid cycle deps.
 
-class ConsolidationStreamer(ABC):
-    @abstractmethod
-    def consolidate(self) -> Iterator[Event]:
-        pass
+    Is provide ConsolidationStatus protocol for chat.
+    """
+    _consolidator: Consolidator| None
+
+    def __init__(self):
+        self._consolidator = None
+
+    def is_running(self) -> bool:
+        if self._consolidator is None:
+            raise Exception("can't check consolidation status, consolidator is not provided")
+        return self._consolidator.is_consolidation_running()
+
+    def set_consolidator(self,consolidator: Consolidator):
+        self._consolidator = consolidator
 
 
 class Consolidator(ABC):
-    @abstractmethod
-    def consolidate(self, handler: ConsolidationEventHandler):
-        pass
-
-
-class ConsolidationService(Consolidator):
-    _consolidation_streamer: ConsolidationStreamer
+    _chat_status: ChatStatus
+    _is_running: bool
+    _is_running_mutex: threading.Lock = threading.Lock()
     _logger: logging.Logger
 
     def __init__(
         self,
-        consolidation_streamer: ConsolidationStreamer,
+        chat_status: ChatStatus,
         logger: logging.Logger,
     ) -> None:
-        self._consolidation_streamer = consolidation_streamer
+        self._chat_status = chat_status
         self._logger = logger.getChild("Consolidation")
+        self._is_running = False
 
-    @override
+    def is_consolidation_running(self) -> bool:
+        with self._is_running_mutex:
+            return self._is_running
+
+    @abstractmethod
+    def _run_consolidation(self) -> Iterator[Event]:
+        pass
+
     def consolidate(self, handler: ConsolidationEventHandler):
         self._logger.info("consolidation requested")
 
+        with self._is_running_mutex:
+            if self._is_running:
+                raise ConsolidationAlreadyRunningChatError()
+            self._is_running = True
+
         try:
-            stream = self._consolidation_streamer.consolidate()
+            self._mutex_unsafe_consolidation(handler)
+        finally:
+            with self._is_running_mutex:
+                self._is_running = False
+
+
+    def _mutex_unsafe_consolidation(self, handler: ConsolidationEventHandler):
+        if self._chat_status.is_chat_running():
+            raise ConsolidationRunningChatError()
+
+        try:
+            stream = self._run_consolidation()
         except Exception as err:
-            raise StreamError() from err
+            self._logger.error("consolidation event stream failed: %s", err)
+            raise ConsolidationStreamError() from err
 
         for ev in stream:
             try:
                 self._process_event(handler, ev)
-            except Exception as e:
-                self._logger.error("consolidation event processing failed: %s", e)
-                raise ConsolidationEventError() from e
+            except Exception as err:
+                self._logger.error("consolidation event processing failed: %s", err)
+                raise ConsolidationHandlerError() from err
 
     def _process_event(self, handler: ConsolidationEventHandler, event: Event):
         match event:

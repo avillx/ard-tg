@@ -5,8 +5,15 @@ from ardtg.ard_api.types import Unset
 from ardtg.domain.profile import Profile, ProfileRepo
 
 if TYPE_CHECKING:
+    from ard_api import models
+
     from ardtg.ard_api import Client
 
+def model_to_profile(profile_name:str,profile: models.Profile) -> Profile:
+    return Profile(
+        name=profile_name,
+        description="" if isinstance(profile.description, Unset) else profile.description,
+    )
 
 class AgentAPIProfileAdapter(ProfileRepo):
     _agent_client: Client
@@ -15,7 +22,7 @@ class AgentAPIProfileAdapter(ProfileRepo):
         self._agent_client = agent_client
 
     @override
-    def all_profiles(self) -> list[Profile]:
+    def load_profiles(self) -> list[Profile]:
 
         resp = list_profiles.sync(
             client=self._agent_client,
@@ -24,13 +31,7 @@ class AgentAPIProfileAdapter(ProfileRepo):
         if resp is None:
             raise Exception("agent respond nothing")
 
-        result: list[Profile] = []
-        for profile_name, profile_data in resp.additional_properties.items():
-            desc = "" if isinstance(profile_data.description, Unset) else profile_data.description
-            result.append(
-                Profile(
-                    name=profile_name,
-                    description=desc,
-                )
-            )
-        return result
+        return [
+            model_to_profile(profile_name, profile)
+            for profile_name,profile in resp.additional_properties.items()
+        ]

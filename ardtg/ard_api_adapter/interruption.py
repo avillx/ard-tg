@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.chat import interrupt_chat
-from ardtg.domain.interruption import InterruptError, Interruptor
+from ardtg.domain.interruption import Interruptor
 
 if TYPE_CHECKING:
     import logging
@@ -10,8 +10,7 @@ if TYPE_CHECKING:
     from ardtg.domain.session import SessionID
 
 
-class AgentAPIInterruption(Interruptor):
-    _logger: logging.Logger
+class AgentAPIInterruptionAdapter(Interruptor):
     _client: Client
 
     def __init__(
@@ -19,18 +18,12 @@ class AgentAPIInterruption(Interruptor):
         client: Client,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger.getChild("AgentAPI.Interruption")
+        super().__init__(logger)
         self._client = client
 
     @override
-    def interrupt(self, session_id: SessionID) -> None:
-        """Interrupt the agent session in progress."""
-        self._logger.info("interrupting, session: %s", session_id)
-
-        try:
-            _ = interrupt_chat.sync_detailed(
-                session=session_id,
-                client=self._client,
-            )
-        except Exception as err:
-            raise InterruptError() from err
+    def _call_interruption(self, session_id: SessionID) -> None:
+        _ = interrupt_chat.sync_detailed(
+            session=session_id,
+            client=self._client,
+        )

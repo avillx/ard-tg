@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from ardtg.ard_api import Client
 
 
-class AgentAPIActivityRepo(ActivityRepo):
+class AgentAPIActivityRepoAdapter(ActivityRepo):
     _logger: logging.Logger
     _agent_client: Client
 

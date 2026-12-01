@@ -1,14 +1,16 @@
+import threading
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Protocol
 
 from attr import dataclass
+from domain.session import NO_SESSION
 
 if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator
 
     from ardtg.domain.interruption import Interruptor
-    from ardtg.domain.session import SessionID, SessionStatement
+    from ardtg.domain.session import SessionID
 
 ToolArgs = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 ResultID = str
@@ -23,6 +25,14 @@ class HandlerError(Exception):
 class StreamError(Exception):
     pass
 
+class ChatError(Exception):
+    pass
+
+class ChatSuperflousInterruptError(Exception):
+    pass
+
+class ChatRunningConsolidationError(Exception):
+    pass
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
@@ -153,49 +163,48 @@ class EventHandler(ABC):
     def process_provided_toolcall(self, event: ProvidedToolCallEvent):
         pass
 
+class SessionStatement(Protocol):
+    def get_unexpired_session_id(self) -> SessionID: ...
 
-class ChatStreamer(ABC):
-    @abstractmethod
-    def chat(
-        self,
-        *,
-        request: ContentPart,
-        session_id: SessionID,
-        tools: list[Tool],
-    ) -> Iterator[Event]:
-        pass
-
+class ConsolidationStatus(Protocol):
+    def is_running(self) -> bool: ...
 
 class Chat(ABC):
-    @abstractmethod
-    def chat(
-        self,
-        request: ContentPart,
-        event_handler: EventHandler,
-        provided_tools: list[Tool],
-    ):
-        pass
-
-
-class ChatService(Chat):
     _session_statement: SessionStatement
     _interruptor: Interruptor
     _logger: logging.Logger
-    _chat_streamer: ChatStreamer
+    _consolidation_status: ConsolidationStatus
+
+    _running_session: SessionID | NO_SESSION
+    _running_session_mutex: threading.Lock = threading.Lock()
 
     def __init__(
         self,
         session_statement: SessionStatement,
         interruptor: Interruptor,
-        chat_streamer: ChatStreamer,
+        consolidation_status: ConsolidationStatus,
         logger: logging.Logger,
     ):
         self._logger = logger.getChild("Chat")
         self._session_statement = session_statement
         self._interruptor = interruptor
-        self._chat_streamer = chat_streamer
+        self._consolidation_status = consolidation_status
+        self._running_session = NO_SESSION
 
-    @override
+    def is_chat_running(self)-> bool:
+        with self._running_session_mutex:
+            return self._running_session is not NO_SESSION
+
+    def interrupt_chat(self):
+        with self._running_session_mutex:
+            if self._running_session == NO_SESSION:
+                raise ChatSuperflousInterruptError()
+            try:
+                self._interruptor.interrupt(self._running_session)
+            except Exception as err:
+                raise ChatError("interruption failed") from err
+            self._logger.info("interrupt running chat. session_id %s", self._running_session)
+
     def chat(
         self,
         request: ContentPart,
@@ -205,24 +214,69 @@ class ChatService(Chat):
         """Run the agentic loop with the provided tools _DEFAULT_CHAT_STREAM_TIMEOUT
         All events are processed through the introduced event handler
         """
-        session_id = self._session_statement.get_unexpired_session_id()
+        if self._consolidation_status.is_running():
+            raise ChatRunningConsolidationError()
+
+        with self._running_session_mutex:
+            session_id = self._get_session()
+            self._running_session = session_id
+
         self._logger.info("chat started with session: %s", session_id)
 
         try:
-            stream = self._chat_streamer.chat(
+            stream = self._get_chat_stream(request,session_id,provided_tools)
+            self._run_chat_stream_event_handling(event_handler,stream)
+        finally:
+            with self._running_session_mutex:
+                self._running_session = NO_SESSION
+
+    def _get_session(self) -> SessionID:
+        if self._running_session is not NO_SESSION:
+            self._interruptor.interrupt(self._running_session)
+        try:
+            return self._session_statement.get_unexpired_session_id()
+        except Exception as err:
+            self._logger.error("actual session no recieved. cause: %s",err)
+            raise ChatError("can't recieve actual session") from err
+
+    @abstractmethod
+    def _run_chat_stream(
+        self,
+        *,
+        request: ContentPart,
+        session_id: SessionID,
+        tools: list[Tool],
+    ) -> Iterator[Event]:
+                pass
+
+
+    def _get_chat_stream(
+        self,
+        request: ContentPart,
+        session_id: SessionID,
+        provided_tools: list[Tool],
+    ) -> Iterator[Event]:
+        try:
+            return self._run_chat_stream(
                 request=request,
                 session_id=session_id,
                 tools=provided_tools,
             )
         except Exception as err:
+            self._logger.error("stream error %s", err)
             raise StreamError() from err
 
-        for ev in stream:
+    def _run_chat_stream_event_handling(
+        self,
+        event_handler: EventHandler,
+        event_stream: Iterator[Event],
+    ):
+        for ev in event_stream:
             try:
                 self._handle_event(event_handler, ev)
             except Exception as err:
-                self._interruptor.interrupt(session_id)
                 self._logger.error("event handling error %s", err)
+                self.interrupt_chat()
                 raise HandlerError() from err
 
     def _handle_event(self, handler: EventHandler, event: Event):

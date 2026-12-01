@@ -1,16 +1,17 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
-import telebot
-from telebot import types as telebot_types
+from telebot.types import InputFile
 
 from ardtg.domain.chat import Tool, ToolArgs
 from ardtg.domain.tool import ToolExecutionError
 
+if TYPE_CHECKING:
+    from telebot import TeleBot
 
 class FSToolsFactory:
-    def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
+    def get_tools(self, chat_id: int, bot: TeleBot) -> list[Tool]:
         return [
             SendPhotoTool(
                 bot=bot,
@@ -29,7 +30,7 @@ class FSToolsFactory:
 
 class TelegramFileTool(Tool, ABC):
     @abstractmethod
-    def _send_file(self, input_file: telebot_types.InputFile) -> None: ...
+    def _send_file(self, input_file: InputFile) -> None: ...
 
     @override
     def execute(self, args: ToolArgs) -> str:
@@ -37,7 +38,7 @@ class TelegramFileTool(Tool, ABC):
         if not isinstance(p, str) or p == "":
             return "path is required"
         with Path(p).open("rb") as f:
-            input_file = telebot_types.InputFile(f)
+            input_file = InputFile(f)
             try:
                 self._send_file(input_file)
             except Exception as err:
@@ -46,10 +47,10 @@ class TelegramFileTool(Tool, ABC):
 
 
 class SendPhotoTool(TelegramFileTool):
-    _bot: telebot.TeleBot
+    _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: telebot.TeleBot, chat_id: int):
+    def __init__(self, bot: TeleBot, chat_id: int):
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
@@ -68,15 +69,18 @@ class SendPhotoTool(TelegramFileTool):
         )
 
     @override
-    def _send_file(self, input_file: telebot_types.InputFile) -> None:
-        _ = self._bot.send_photo(chat_id=self._chat_id, photo=input_file)
+    def _send_file(self, input_file: InputFile) -> None:
+        _ = self._bot.send_photo(
+            chat_id=self._chat_id,
+            photo=input_file,
+        )
 
 
 class SendFileTool(TelegramFileTool):
-    _bot: telebot.TeleBot
+    _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: telebot.TeleBot, chat_id: int):
+    def __init__(self, bot: TeleBot, chat_id: int):
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
@@ -95,15 +99,18 @@ class SendFileTool(TelegramFileTool):
         )
 
     @override
-    def _send_file(self, input_file: telebot_types.InputFile) -> None:
-        _ = self._bot.send_document(chat_id=self._chat_id, document=input_file)
+    def _send_file(self, input_file: InputFile) -> None:
+        _ = self._bot.send_document(
+            chat_id=self._chat_id,
+            document=input_file,
+        )
 
 
 class SendVoiceTool(TelegramFileTool):
-    _bot: telebot.TeleBot
+    _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: telebot.TeleBot, chat_id: int):
+    def __init__(self, bot: TeleBot, chat_id: int):
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
@@ -122,5 +129,8 @@ class SendVoiceTool(TelegramFileTool):
         )
 
     @override
-    def _send_file(self, input_file: telebot_types.InputFile) -> None:
-        _ = self._bot.send_voice(chat_id=self._chat_id, voice=input_file)
+    def _send_file(self, input_file: InputFile) -> None:
+        _ = self._bot.send_voice(
+            chat_id=self._chat_id,
+            voice=input_file,
+        )

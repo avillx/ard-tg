@@ -23,9 +23,8 @@ class InterruptHandler(MessageHandler, CommandPrompter):
     _interruptor: Interruptor
     _session_statement: SessionStatement
 
-    def __init__(self, interruptor: Interruptor, session_statement: SessionStatement):
+    def __init__(self, interruptor: Interruptor):
         self._interruptor = interruptor
-        self._session_statement = session_statement
 
     @override
     def command_prompt(self) -> tuple[str, str]:

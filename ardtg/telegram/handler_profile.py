@@ -22,8 +22,6 @@ from ardtg.telegram.service import CallBackQueryHandler, CommandPrompter, Messag
 if TYPE_CHECKING:
     import telebot
 
-    from ardtg.domain.profile import ProfileRepo
-
 BUTTON_PREFIX = "profile"
 _COMMAND = "profile"
 
@@ -31,12 +29,14 @@ _COMMAND = "profile"
 class ProfileSetter(Protocol):
     def set_profile(self, profile_name: ProfileName): ...
 
+class ProfileList(Protocol):
+    def all_profiles(self) -> list[Profile]: ...
 
 class ShowProfileHandler(MessageHandler, CommandPrompter):
-    _profile_source: ProfileRepo
+    _profile_list: ProfileList
 
-    def __init__(self, profile_source: ProfileRepo):
-        self._profile_source = profile_source
+    def __init__(self, profile_list: ProfileList):
+        self._profile_list = profile_list
 
     @override
     def command_prompt(self) -> tuple[str, str]:
@@ -50,12 +50,14 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
     def handle(self, message: Message, bot: telebot.TeleBot) -> None:
 
         try:
-            profiles = self._profile_source.all_profiles()
+            profiles = self._profile_list.all_profiles()
         except ListProfileError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get profiles")
             raise err
 
-        rich_message = InputRichMessage(markdown=self._built_message(profiles))
+        rich_message = InputRichMessage(
+            markdown=self._built_message(profiles)
+        )
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,

@@ -1,30 +1,23 @@
-from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Protocol, override
+from typing import TYPE_CHECKING, Protocol
 
-from ardtg.domain.sender import SendError
-from ardtg.domain.session import SessionID, SuperfluousSetSessionError
+from ardtg.domain.session import SessionID, SessionSuperfluousSetError
 
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.domain.sender import Sender
+
+class AttachError(Exception):
+    pass
+
+class Sender(Protocol):
+    def send(self, chat_id: int, message: str): ...
 
 
 class SessionDefiner(Protocol):
     def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None: ...
 
 
-class Attacher(ABC):
-    @abstractmethod
-    def attach(self, session_id: SessionID, chat_id: int, message: str, await_time: float) -> None:
-        pass
-
-
-class AttachError(Exception):
-    pass
-
-
-class AttachService(Attacher):
+class AttachService:
     """Serve attaching an agent session to a chat from an external invocation
 
     e.g. an agent wants to initiate contact with the user from autonomous mode
@@ -41,24 +34,28 @@ class AttachService(Attacher):
         logger: logging.Logger,
     ):
         self._session_definer = session_definer
-        self._logger = logger.getChild("Attach")
         self._sender = sender
+        self._logger = logger.getChild("Attach")
 
-    @override
     def attach(self, session_id: SessionID, chat_id: int, message: str, await_time: float) -> None:
         try:
-            self._session_definer.set_session_id(session_id=session_id, additional_time=await_time)
-        except SuperfluousSetSessionError as err:
+            self._session_definer.set_session_id(
+                session_id=session_id,
+                additional_time=await_time,
+            )
+        except SessionSuperfluousSetError as err:
+            self._logger.error(
+                "attach already attached session. session_id: %s. for chat_id: %s",
+                session_id,chat_id,
+            )
             raise AttachError("Session attach is superfluous. Messages already received") from err
 
         try:
             self._sender.send(chat_id, message)
-        except SendError as err:
+        except AttachError as err:
             self._logger.error(
                 "send attachment message is failed. session: %s. chat: %s. error: %s",
-                session_id,
-                chat_id,
-                err,
+                session_id,chat_id,err,
             )
             raise AttachError("gateway has problem. message is not sended") from err
 

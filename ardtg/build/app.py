@@ -1,7 +1,7 @@
 import secrets
 import signal
 import threading
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from ardtg.server.endpoints import (
     AttachSessionHandler,
@@ -19,15 +19,31 @@ if TYPE_CHECKING:
 
     from ardtg.domain.attach import Attacher
     from ardtg.domain.contacts import ContactStore
-    from ardtg.domain.notifications import Notifier
     from ardtg.telegram.service import TelegramService
+
+class AppStatusNotifier(Protocol):
+    def notify_about_up(self):...
+    def notify_about_down(self):...
+
+class PlaceholderNotifier:
+    _logger: logging.Logger
+
+    def __init__(self, logger: logging.Logger) -> None:
+        super().__init__()
+        self._logger = logger.getChild("PlaceholderNotifier")
+
+    def notify_about_up(self) -> None:
+        self._logger.info("server up: no where to notify")
+
+    def notify_about_down(self) -> None:
+        self._logger.info("server down: no where to notify")
 
 
 class BotApp:
     _bot: telebot.TeleBot
     _http_server: NiceHTTPServer
     _logger: logging.Logger
-    _notifier: Notifier
+    _notifier: AppStatusNotifier
     _secret_webhook_token: str | None
     _telegram_service: TelegramService
     _webhook_url: str | None
@@ -37,13 +53,13 @@ class BotApp:
         attacher: Attacher,
         contact_store: ContactStore,
         telegram_service: TelegramService,
-        notifier: Notifier,
+        notifier: AppStatusNotifier | None,
         webhook_url: str | None,
         bot: telebot.TeleBot,
         logger: logging.Logger,
     ) -> None:
         self._logger = logger.getChild("BotApp")
-        self._notifier = notifier
+        self._notifier = notifier if notifier is not None else PlaceholderNotifier(logger)
         self._bot = bot
         self._webhook_url = webhook_url
         self._http_server = NiceHTTPServer(logger)

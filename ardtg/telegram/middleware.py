@@ -1,13 +1,17 @@
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol, override
 
 from telebot.handler_backends import BaseMiddleware, CancelUpdate
 
-from ardtg.domain.contacts import AlreadyExistContactError, ContactsError, ContactSink
+from ardtg.domain.contacts import AlreadyExistContactError, ContactsError
 
 if TYPE_CHECKING:
     import logging
 
     import telebot.types as telebot_types
+
+
+class ContactSink(Protocol):
+    def add_contact(self, chat_id: int, name: str): ...
 
 
 class LoggingMiddleware(BaseMiddleware):

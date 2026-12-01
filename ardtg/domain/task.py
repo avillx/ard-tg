@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from attr import dataclass
-
+if TYPE_CHECKING:
+    import logging
 
 class TaskError(Exception):
     pass
@@ -19,6 +21,22 @@ class Task:
 
 
 class TasksListService(ABC):
+    _logger: logging.Logger
+
+    def __init__(self,logger: logging.Logger) -> None:
+        super().__init__()
+        self._logger = logger.getChild("TasksList")
+
     @abstractmethod
-    def list(self) -> list[Task]:
+    def _list(self) -> list[Task]:
         pass
+
+    def list(self) -> list[Task]:
+        try:
+            task_list = self._list()
+        except Exception as err:
+            self._logger.error("cant get list of tasks. cause: %s",err)
+            raise TaskError() from err
+
+        self._logger.info("list recieved")
+        return task_list

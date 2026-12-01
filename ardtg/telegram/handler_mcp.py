@@ -8,7 +8,7 @@ from ardtg.domain.mcp import MCPError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
-    from ardtg.domain.mcp import MCPRepo
+    from ardtg.domain.mcp import MCPList
 
 _COMMAND = "mcp"
 
@@ -20,10 +20,10 @@ class MCPHandler(MessageHandler, CommandPrompter):
     e.g. `/mcp some-mcp-server some-other`.
     """
 
-    _mcp_repo: MCPRepo
+    _mcp_list: MCPList
 
-    def __init__(self, mcp_repo: MCPRepo):
-        self._mcp_repo = mcp_repo
+    def __init__(self, mcp_list: MCPList):
+        self._mcp_list = mcp_list
 
     @override
     def command_prompt(self) -> tuple[str, str]:
@@ -37,7 +37,7 @@ class MCPHandler(MessageHandler, CommandPrompter):
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
 
         try:
-            mcp_servers_list = self._mcp_repo.mcp_list()
+            mcp_servers_list = self._mcp_list.mcp_list()
         except MCPError as err:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get mcp's")
             raise err

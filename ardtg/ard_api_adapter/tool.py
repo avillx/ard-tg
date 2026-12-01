@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, override
 from ardtg.ard_api.api.tool_results import resolve_tool_call
 from ardtg.ard_api.models import Error, ToolResultPayload
 from ardtg.ard_api_adapter.chat import prepare_content_part
-from ardtg.domain.tool import ToolResultSink
+from ardtg.domain.tool import ToolExecutor
 
 if TYPE_CHECKING:
     import logging
@@ -12,21 +12,19 @@ if TYPE_CHECKING:
     from ardtg.domain.chat import ToolResult
 
 
-class AgentAPIResultSink(ToolResultSink):
+class AgentAPIToolExecutorAdapter(ToolExecutor):
     _client: Client
-    _logger: logging.Logger
 
     def __init__(
         self,
         client: Client,
         logger: logging.Logger,
     ) -> None:
-        super().__init__()
+        super().__init__(logger)
         self._client = client
-        self._logger = logger.getChild("AgentAPI.ResultSink")
 
     @override
-    def send_result(self, res: ToolResult) -> None:
+    def _send_result(self, res: ToolResult) -> None:
 
         cp = prepare_content_part(res.content)
 

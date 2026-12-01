@@ -1,6 +1,5 @@
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     import logging
@@ -20,29 +19,12 @@ class ContactsError(Exception):
     pass
 
 
-class ContactRepo(ABC):
-    @abstractmethod
-    def get_contacts(self) -> list[Contact]:
-        pass
+class ContactRepo(Protocol):
+    def load_contacts(self) -> list[Contact]:...
 
-    @abstractmethod
-    def save_contacts(self, contacts: list[Contact]):
-        pass
+    def save_contacts(self, contacts: list[Contact]):...
 
-
-class ContactStore(ABC):
-    @abstractmethod
-    def contacts(self) -> list[Contact]:
-        pass
-
-
-class ContactSink(ABC):
-    @abstractmethod
-    def add_contact(self, chat_id: int, name: str):
-        pass
-
-
-class ContactService(ContactStore, ContactSink):
+class ContactService:
     _repo: ContactRepo
 
     def __init__(
@@ -54,17 +36,16 @@ class ContactService(ContactStore, ContactSink):
         self._repo = repo
         self._logger: logging.Logger = logger.getChild("Contacts")
 
-    @override
-    def contacts(self) -> list[Contact]:
+    def get_contacts(self) -> list[Contact]:
         try:
-            contacts = self._repo.get_contacts()
+            contacts = self._repo.load_contacts()
         except Exception as err:
+            self._logger.error("get contacts problem. cause: %s", err)
             raise ContactsError("can't get contacts") from err
         return contacts
 
-    @override
     def add_contact(self, chat_id: int, name: str):
-        contacts = self.contacts()
+        contacts = self.get_contacts()
         exist = False
         for contact in contacts:
             if contact.chat_id == chat_id:
@@ -74,11 +55,20 @@ class ContactService(ContactStore, ContactSink):
         if exist:
             raise AlreadyExistContactError()
 
-        contacts.append(Contact(chat_id=chat_id, name=name))
+        contacts.append(
+            Contact(
+                chat_id=chat_id,
+                name=name,
+            )
+        )
 
         try:
             self._repo.save_contacts(contacts)
         except Exception as err:
+            self._logger.error(
+                "contact %s:%s is not added. cause: %s",
+                name, chat_id, err,
+            )
             raise ContactsError("new contact recieved but not saved") from err
 
         self._logger.warning("added %s:%s", name, chat_id)

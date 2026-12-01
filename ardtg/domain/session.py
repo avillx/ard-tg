@@ -1,7 +1,6 @@
 import threading
 import time
-from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Protocol, override
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     import logging
@@ -13,12 +12,19 @@ NO_SESSION = sentinel("NO_SESSION")
 
 SessionID = str
 
+class SessionSuperfluousDropError(Exception):
+    pass
 
-class SuperfluousSetSessionError(Exception):
+
+class SessionSuperfluousSetError(Exception):
     pass
 
 
 class SessionCreationError(Exception):
+    pass
+
+
+class SessionDropError(Exception):
     pass
 
 
@@ -30,18 +36,12 @@ class ProfileStatement(Protocol):
     def get_selected_profile(self) -> ProfileName | DEFAULT_PROFILE: ...
 
 
+class Interruptor(Protocol):
+    def interrupt(self, session_id: SessionID) -> None: ...
+
+
 class TimeProvider(Protocol):
     def now(self) -> float: ...
-
-
-class SessionStatement(ABC):
-    @abstractmethod
-    def get_session_id(self) -> SessionID | NO_SESSION:
-        pass
-
-    @abstractmethod
-    def get_unexpired_session_id(self) -> SessionID:
-        pass
 
 
 class SystemTime:
@@ -49,12 +49,13 @@ class SystemTime:
         return time.monotonic()
 
 
-class SessionService(SessionStatement):
+class SessionService:
     """Service with session management responsibility."""
 
     _profile_name: ProfileName | DEFAULT_PROFILE
     _profile_statement: ProfileStatement
     _session_creator: SessionCreator
+    _interruptor: Interruptor
     _actual_session: SessionID | NO_SESSION
     _last_update: float
     _life_time: float
@@ -71,10 +72,12 @@ class SessionService(SessionStatement):
         instruction: str,
         logger: logging.Logger,
         session_creator: SessionCreator,
+        interruptor: Interruptor,
         time: TimeProvider | None = None,
     ):
         self._logger = logger.getChild("Sessions")
         self._session_creator = session_creator
+        self._interruptor = interruptor
         self._life_time = life_time
         self._last_update = 0.0
         self._actual_session = NO_SESSION
@@ -89,6 +92,15 @@ class SessionService(SessionStatement):
     def drop_session(self):
         """Drop the current session and set it to None."""
         with self._mutex:
+            if self._actual_session == NO_SESSION:
+                raise SessionSuperfluousDropError
+
+            try:
+                self._interruptor.interrupt(self._actual_session)
+            except Exception as err:
+                self._logger.error("can't interrupt session for drop session. cause: %s",err)
+                raise SessionDropError() from err
+
             self._actual_session = NO_SESSION
             self._additional_time = 0.0
             self._life_time = 0.0
@@ -100,19 +112,12 @@ class SessionService(SessionStatement):
         """
         with self._mutex:
             if session_id == self._actual_session and not self._is_session_expires():
-                raise SuperfluousSetSessionError()
+                raise SessionSuperfluousSetError()
 
             self._additional_time = additional_time
             self._last_update = self._time.now()
             self._actual_session = session_id
 
-    @override
-    def get_session_id(self) -> SessionID | NO_SESSION:
-        """Return the currently set session."""
-        with self._mutex:
-            return self._actual_session
-
-    @override
     def get_unexpired_session_id(self) -> SessionID:
         """Get the session, creating a new one when it is unset or expired."""
         with self._mutex:
@@ -145,7 +150,10 @@ class SessionService(SessionStatement):
             )
 
         except Exception as err:
+            self._logger.error("new session not created. cause: %s", err)
             raise SessionCreationError() from err
 
-        self._logger.info("created new session with id: %s", self._actual_session)
+        self._logger.info(
+            "created new session with id: %s", self._actual_session
+        )
         return session_id

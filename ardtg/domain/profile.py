@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
-from typing import override
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from attr import dataclass
+if TYPE_CHECKING:
+    import logging
 
 DEFAULT_PROFILE = sentinel("DEFAULT_PROFILE")
 
@@ -24,7 +26,7 @@ class Profile:
 
 class ProfileRepo(ABC):
     @abstractmethod
-    def all_profiles(self) -> list[Profile]:
+    def load_profiles(self) -> list[Profile]:
         pass
 
 
@@ -35,22 +37,28 @@ def _built_default_profile():
     )
 
 
-class ProfileService(ProfileRepo):
+class ProfileService:
     _selected_profile: ProfileName | DEFAULT_PROFILE
     _profile_repo: ProfileRepo
+    _logger: logging.Logger
 
-    def __init__(self, profile_repo: ProfileRepo) -> None:
+    def __init__(self, profile_repo: ProfileRepo,logger: logging.Logger) -> None:
         self._profile_repo = profile_repo
         self._selected_profile = DEFAULT_PROFILE
+        self._logger = logger.getChild("Profile")
 
-    @override
+    def get_selected_profile(self) -> str | DEFAULT_PROFILE:
+        return self._selected_profile
+
     def all_profiles(self) -> list[Profile]:
         try:
-            profiles = self._profile_repo.all_profiles()
+            profiles = self._profile_repo.load_profiles()
             profiles.append(_built_default_profile())
-            return profiles
         except Exception as err:
+            self._logger.error("can't load profile. cause: %s", err)
             raise ListProfileError() from err
+
+        return profiles
 
     def set_profile(self, profile_name: ProfileName | DEFAULT_PROFILE):
         # selected default profile, thats ok, no need to validate
@@ -59,9 +67,7 @@ class ProfileService(ProfileRepo):
             return
 
         found = False
-        profiles = self.all_profiles()
-
-        for profile in profiles:
+        for profile in self.all_profiles():
             if profile.name == profile_name:
                 found = True
                 break
@@ -70,6 +76,4 @@ class ProfileService(ProfileRepo):
             raise ProfileNotExistError("profile does not exist")
 
         self._selected_profile = profile_name
-
-    def get_selected_profile(self) -> str | DEFAULT_PROFILE:
-        return self._selected_profile
+        self._logger.info("profile changed: %s", profile_name)

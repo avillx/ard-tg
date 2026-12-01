@@ -1,6 +1,6 @@
 import hmac
 import json
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Protocol, override
 
 import telebot
 from telebot import types as telebot_types
@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     import logging
     from email.message import Message
 
-    from ardtg.domain.attach import Attacher
-    from ardtg.domain.contacts import ContactStore
+    from ardtg.domain.contacts import Contact
+    from ardtg.domain.session import SessionID
 
 
 class WebhookHandler(EndpointHandler):
@@ -57,6 +57,15 @@ class WebhookHandler(EndpointHandler):
         except Exception:  # noqa: BLE001 - any failure must answer 500
             return Response(HTTP_STATUS_INTERNAL_ERROR)
 
+
+class Attacher(Protocol):
+    def attach(
+        self,
+        session_id: SessionID,
+        chat_id: int,
+        message: str,
+        await_time: float,
+    ) -> None: ...
 
 class AttachSessionHandler(EndpointHandler):
     """Serve the `/attach` endpoint
@@ -111,6 +120,9 @@ class AttachSessionHandler(EndpointHandler):
         return Response(HTTP_STATUS_OK)
 
 
+class ContactStorage(Protocol):
+    def get_contacts(self) -> list[Contact]: ...
+
 class ContactsHandler(EndpointHandler):
     """Serve the `/contacts` endpoint
 
@@ -119,10 +131,10 @@ class ContactsHandler(EndpointHandler):
         - 500
     """
 
-    _contact_storage: ContactStore
+    _contact_storage: ContactStorage
     _logger: logging.Logger
 
-    def __init__(self, contact_storage: ContactStore, logger: logging.Logger):
+    def __init__(self, contact_storage: ContactStorage, logger: logging.Logger):
         super().__init__()
         self._contact_storage = contact_storage
         self._logger = logger
@@ -130,7 +142,7 @@ class ContactsHandler(EndpointHandler):
     @override
     def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
         try:
-            contacts = self._contact_storage.contacts()
+            contacts = self._contact_storage.get_contacts()
             return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
 
         except Exception as err:  # noqa: BLE001 - storage backend is pluggable

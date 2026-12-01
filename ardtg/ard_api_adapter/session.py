@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from ardtg.ard_api import Client
 
 
-class AgentAPINewSession:
+class AgentAPINewSessionAdapter:
     _agent_client: Client
 
     def __init__(self, agent_client: Client) -> None:
