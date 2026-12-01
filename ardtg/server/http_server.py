@@ -77,7 +77,7 @@ class NiceHTTPServer:
     _stdlib_server: ThreadingHTTPServer
 
     def __init__(self, logger: logging.Logger) -> None:
-        self._logger = logger.getChild("http_server")
+        self._logger = logger.getChild("NiceHTTPServer")
         self._get_routes = {}
         self._post_routes = {}
         self._stdlib_server = self._build_ugly_stdlib_server()
@@ -98,7 +98,7 @@ class NiceHTTPServer:
     def _build_ugly_stdlib_server(self) -> ThreadingHTTPServer:
         get_routes = self._get_routes
         post_routes = self._post_routes
-        logger = self._logger
+        logger = self._logger.getChild("HTTPRequestHandler")
 
         class HTTPRequestHandler(BaseHTTPRequestHandler):
             def __init__(self, request, client_address, server):  # pyright: ignore[reportMissingParameterType, reportAny]
@@ -118,8 +118,14 @@ class NiceHTTPServer:
                     return
 
                 length = int(self.headers.get("Content-Length", 0))
-                response = handler.handle(self.headers, self.rfile.read(length))
-                response.send(self)
+                try:
+                    response = handler.handle(self.headers, self.rfile.read(length))
+                except Exception as err:  # noqa: BLE001
+                    logger.error("endpoint: %s. handle request problem: %s",self.path, err)
+                    self.send_response(HTTP_STATUS_INTERNAL_ERROR)
+                    self.end_headers()
+                else:
+                    response.send(self)
 
             @override
             def log_message(self, format: str, *args):  # pyright: ignore[reportAny, reportMissingParameterType]

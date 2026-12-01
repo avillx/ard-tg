@@ -37,12 +37,18 @@ class TelegramFileTool(Tool, ABC):
         p = args.get("path")
         if not isinstance(p, str) or p == "":
             return "path is required"
-        with Path(p).open("rb") as f:
-            input_file = InputFile(f)
-            try:
-                self._send_file(input_file)
-            except Exception as err:
-                raise ToolExecutionError() from err
+
+        try:
+            with Path(p).open("rb") as f:
+                input_file = InputFile(f)
+        except Exception as err:
+            raise ToolExecutionError(f"can't read file: {err}") from err
+
+        try:
+            self._send_file(input_file)
+        except Exception as err:
+            raise ToolExecutionError(f"file not sended: {err}") from err
+
         return "sended"
 
 

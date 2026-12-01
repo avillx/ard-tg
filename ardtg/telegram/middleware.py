@@ -2,7 +2,11 @@ from typing import TYPE_CHECKING, Protocol, override
 
 from telebot.handler_backends import BaseMiddleware, CancelUpdate
 
-from ardtg.domain.contacts import AlreadyExistContactError, ContactsError
+from ardtg.domain.contacts import (
+    ContactAlreadyExistError,
+    ContactsGetError,
+    ContactsSaveError,
+)
 
 if TYPE_CHECKING:
     import logging
@@ -42,7 +46,7 @@ class UserWhitelistMiddleware(BaseMiddleware):
         super().__init__()
         self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
         self._allowed_chats = allowed_chats
-        self._log = logger.getChild("white list")
+        self._log = logger.getChild("Telegram.UserWhiteList")
 
     @override
     def pre_process(self, message: telebot_types.Message, data):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
@@ -78,11 +82,13 @@ class UserContactKeeper(BaseMiddleware):
 
         try:
             self._contact_sink.add_contact(chat_id, name)
-        except AlreadyExistContactError:
+        except ContactAlreadyExistError:
             # Thats mean is a already known contact. no need to save it
             return
-        except ContactsError as err:
-            self._logger.error("can't save contact: %s", err)
+        except ContactsGetError as err:
+            self._logger.error("contact middleware: %s", err)
+        except ContactsSaveError as err:
+            self._logger.error("contact middleware: %s", err)
             return
 
     @override

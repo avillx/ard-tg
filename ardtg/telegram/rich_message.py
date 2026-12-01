@@ -61,7 +61,7 @@ class RichMessage:
                 chat_id=self._chat_id, draft_id=self._draft_id, rich_message=rich_message
             )
         except Exception as err:
-            raise SendDraftError() from err
+            raise SendDraftError(f"cause when sending rich message dreaft: {err}") from err
 
     def send_final_message(self, text: str | None = None) -> None:
         if self._is_finally_sended:
@@ -92,8 +92,7 @@ class RichMessage:
         try:
             self._send_message(text)
         except Exception as err:
-            self._logger.warning("cant send simple message, fallback is also fall: %s", err)
-            raise SendMessageError() from err
+            raise SendMessageError(f"send rich message and it fallback failed {err}") from err
 
     def _send_message(self, text: str) -> None:
         _ = self._bot.send_message(

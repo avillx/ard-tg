@@ -1,7 +1,16 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Protocol, override
 
-from ardtg.domain.chat import Chat, ContentPart, HandlerError, StreamError, Tool
+from ardtg.domain.chat import (
+    Chat,
+    ChatCantInterruptOnHandlerProblemError,
+    ChatGetSessionError,
+    ChatRunningConsolidationError,
+    ContentPart,
+    HandlerError,
+    StreamError,
+    Tool,
+)
 from ardtg.storage.filestorage import StorageError
 from ardtg.telegram.attachments import Attachment, NoAttachmentPathError, extract_attachments
 from ardtg.telegram.chat_event_handler import TelegramEventHandler
@@ -71,15 +80,48 @@ class GeneralMessageHandler(MessageHandler):
             try:
                 self._run_chat(rich_message, typing_action, bot, message)
 
-            except HandlerError as err:
-                _ = bot.send_message(message.chat.id, "⚠️ Gateway error")
-                self._logger.error("gateway handler exception: %s", err)
+            except ChatRunningConsolidationError:
+                rich_message.send_final_message(
+                    "⚠️ You can't chat when consolidation running",
+                )
 
-            except StreamError as err:
-                _ = bot.send_message(message.chat.id, "⚠️ Agent error")
-                self._logger.error("agent exception: %s", err)
+            except ChatGetSessionError:
+                rich_message.send_final_message(
+                    "⚠️ Gateway error: can't get agent session",
+                )
+                raise
 
-            finally:
+            except ChatCantInterruptOnHandlerProblemError:
+                rich_message.send_final_message(
+                    "⚠️ Gateway error: get agent event handling problem and can't interrupt agent",
+                )
+                raise
+
+            except HandlerError:
+                rich_message.send_final_message(
+                    "⚠️ Gateway error: can't handle agent event. Agent has been interrupted",
+                )
+                raise
+
+            except StreamError:
+                rich_message.send_final_message(
+                    "⚠️ Gateway error: can't connect to agent",
+                )
+                raise
+
+            except StorageError:
+                rich_message.send_final_message(
+                    "⚠️ Gateway error: can't save attachment, agent gateway problem, not telegram",
+                )
+                raise
+
+            except NoAttachmentPathError:
+                rich_message.send_final_message(
+                    "⚠️ Gateway error: can't get attachment, telegram problem",
+                )
+                raise
+
+            else:
                 rich_message.send_final_message()
 
     def _run_chat(
@@ -129,19 +171,8 @@ class GeneralMessageHandler(MessageHandler):
     def _save_attachments(self, atts: list[Attachment]) -> list[str]:
         attachments_info: list[str] = []
         for att in atts:
-            try:
-                self._storage.save(att.get_file_name(), att.get_bytes())
-                attachments_info.append(f"attachment tmp/{att.get_file_name()} saved")
-
-            except NoAttachmentPathError as err:
-                self._logger.error("cant get attachment %s from telegram", err)
-                attachments_info.append("can't get attachment, telegram problem")
-
-            except StorageError as err:
-                self._logger.error("cant save attachment %s", err)
-                attachments_info.append(
-                    "can't save attachment, agent gateway problem, not telegram"
-                )
+            self._storage.save(att.get_file_name(), att.get_bytes())
+            attachments_info.append(f"attachment tmp/{att.get_file_name()} saved")
 
         return attachments_info
 

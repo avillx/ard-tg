@@ -53,7 +53,7 @@ class SendStickerTool(Tool):
         try:
             _ = self._bot.send_sticker(self._chat_id, file_id)
         except Exception as err:
-            raise ToolExecutionError() from err
+            raise ToolExecutionError(f"sticker not sended: {err}") from err
 
         return "sticker sended"
 

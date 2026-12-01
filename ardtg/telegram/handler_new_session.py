@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING, Protocol, override
 
-from ardtg.domain.interruption import InterruptError
-from ardtg.domain.session import SessionStatement, SessionSuperfluousDropError
+from ardtg.domain.session import SessionDropError, SessionSuperfluousDropError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -9,7 +8,6 @@ if TYPE_CHECKING:
     import telebot.types as telebot_types
 
     from ardtg.domain.interruption import Interruptor
-    from ardtg.domain.session import SessionStatement
 
 _COMMAND = "new"
 
@@ -26,17 +24,14 @@ class NewSessionHandler(MessageHandler, CommandPrompter):
 
     _interruptor: Interruptor
     _session_dropper: SessionDropper
-    _session_statement: SessionStatement
 
     def __init__(
         self,
         interruptor: Interruptor,
         session_dropper: SessionDropper,
-        session_statement: SessionStatement,
     ):
         self._interruptor = interruptor
         self._session_dropper = session_dropper
-        self._session_statement = session_statement
 
     @override
     def command_prompt(self) -> tuple[str, str]:
@@ -51,11 +46,12 @@ class NewSessionHandler(MessageHandler, CommandPrompter):
 
         try:
             self._session_dropper.drop_session()
-        except InterruptError as err:
+
+        except SessionDropError:
             msg = "⚠️ Agent error: can't interrupt previus session\n"
             msg += "  session is not cleaned"
             _ = bot.send_message(message.chat.id, msg)
-            raise err
+            raise
         except SessionSuperfluousDropError:
             _ = bot.send_message(message.chat.id, "💠 Session aleady clean")
             return

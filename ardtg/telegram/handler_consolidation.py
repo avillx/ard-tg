@@ -1,7 +1,13 @@
 from typing import TYPE_CHECKING, override
 
-from ardtg.domain.chat import HandlerError, StreamError
-from ardtg.domain.consolidation import ConsolidationEventHandler, Consolidator
+from ardtg.domain.consolidation import (
+    ConsolidationAlreadyRunningError,
+    ConsolidationEventHandler,
+    ConsolidationHandlerError,
+    ConsolidationRunningChatError,
+    ConsolidationStreamError,
+    Consolidator,
+)
 from ardtg.telegram.rich_message import RichMessage
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 from ardtg.telegram.typing_action import TypingAction
@@ -72,16 +78,17 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
                     TelegramConsolidationEventHandler(rich_message=rich_message)
                 )
 
-            except StreamError as err:
-                self.raise_on_consolidate_err(rich_message, err)
-            except HandlerError as err:
-                self.raise_on_consolidate_err(rich_message, err)
+            except ConsolidationHandlerError:
+                rich_message.send_final_message("⚠️ Can't handle consolidation messages")
+                raise
+            except ConsolidationStreamError:
+                rich_message.send_final_message("⚠️ Consolidation can't be started. Agent unreachible")
+                raise
+            except ConsolidationRunningChatError:
+                rich_message.send_final_message("⚠️ Consolidation can't be started when agent chat is running")
+            except ConsolidationAlreadyRunningError:
+                rich_message.send_final_message("⚠️ Consolidation already is running")
             else:
                 rich_message.send_final_message("💾 Consolidation done")
             finally:
                 typing_action.stop_typing()
-
-    def raise_on_consolidate_err(self, rich_message: RichMessage, err: StreamError | HandlerError):
-        rich_message.send_final_message("💾 Consolidation done with errors")
-        self._logger.error("consolidation failed with error: %s", err)
-        raise err

@@ -3,6 +3,13 @@ import json
 from typing import TYPE_CHECKING, Any, Protocol, override
 
 import telebot
+from domain.attach import (
+    AttachEnsureContactError,
+    AttachIsSuperflousError,
+    AttachSendMessageError,
+    AttachUnknownContactError,
+)
+from domain.contacts import ContactsGetError
 from telebot import types as telebot_types
 
 from ardtg.server.http_server import (
@@ -76,8 +83,10 @@ class AttachSessionHandler(EndpointHandler):
     """
 
     _attacher: Attacher
+    _logger: logging.Logger
 
-    def __init__(self, attacher: Attacher):
+    def __init__(self, attacher: Attacher, logger: logging.Logger):
+        self._logger = logger.getChild("AttachEndpoint")
         self._attacher = attacher
 
     @override
@@ -114,8 +123,29 @@ class AttachSessionHandler(EndpointHandler):
                 message=message,
                 await_time=float(await_time),
             )
-        except Exception as e:  # noqa: BLE001 - report the attach failure to the caller
-            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, f"attach {e}")
+
+
+        except AttachUnknownContactError as err:
+            return ErrorResponse(
+                HTTP_STATUS_BAD_REQUEST,
+                f"Contact is not exist: {err}",
+            )
+        except AttachEnsureContactError:
+            return ErrorResponse(
+                HTTP_STATUS_INTERNAL_ERROR,
+                "gateway error, can't check contacts",
+            )
+        except AttachIsSuperflousError:
+            return ErrorResponse(
+                HTTP_STATUS_BAD_REQUEST,
+                f"user {chat_id} already recive your messages",
+            )
+        except AttachSendMessageError as err :
+            self._logger.error(
+                "can't attach session: %s. for chat_id: %s. cause: %s",
+                session_id,chat_id,err
+            )
+            return Response(HTTP_STATUS_INTERNAL_ERROR)
 
         return Response(HTTP_STATUS_OK)
 
@@ -145,7 +175,7 @@ class ContactsHandler(EndpointHandler):
             contacts = self._contact_storage.get_contacts()
             return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
 
-        except Exception as err:  # noqa: BLE001 - storage backend is pluggable
+        except ContactsGetError as err:
             self._logger.error("problems with /contacts endpoint: %s", err)
             return Response(HTTP_STATUS_INTERNAL_ERROR)
 

@@ -99,7 +99,7 @@ class SessionService:
                 self._interruptor.interrupt(self._actual_session)
             except Exception as err:
                 self._logger.error("can't interrupt session for drop session. cause: %s",err)
-                raise SessionDropError() from err
+                raise SessionDropError(f"session drop problem: can't interrupt session {err}") from err
 
             self._actual_session = NO_SESSION
             self._additional_time = 0.0

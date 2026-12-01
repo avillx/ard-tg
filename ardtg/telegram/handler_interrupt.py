@@ -1,18 +1,17 @@
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Protocol, override
 
-from ardtg.domain.interruption import InterruptError
-from ardtg.domain.session import NO_SESSION
+from ardtg.domain.chat import ChatInterruptionError, ChatSuperflousInterruptError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
     import telebot
     import telebot.types as telebot_types
 
-    from ardtg.domain.interruption import Interruptor
-    from ardtg.domain.session import SessionStatement
-
 _COMMAND = "interrupt"
 
+
+class ChatInterruptor(Protocol):
+    def interrupt_chat(self): ...
 
 class InterruptHandler(MessageHandler, CommandPrompter):
     """Handle interrupt of the agent stream
@@ -20,10 +19,9 @@ class InterruptHandler(MessageHandler, CommandPrompter):
     Expect call from `/interrupt` command
     """
 
-    _interruptor: Interruptor
-    _session_statement: SessionStatement
+    _interruptor: ChatInterruptor
 
-    def __init__(self, interruptor: Interruptor):
+    def __init__(self, interruptor: ChatInterruptor):
         self._interruptor = interruptor
 
     @override
@@ -36,15 +34,12 @@ class InterruptHandler(MessageHandler, CommandPrompter):
 
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
-        session_id = self._session_statement.get_session_id()
-        if session_id is NO_SESSION:
-            _ = bot.send_message(message.chat.id, "⚠️ Session is not set to interrupt")
-            return
-
         try:
-            self._interruptor.interrupt(session_id)
-        except InterruptError as err:
-            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't interrupt session")
-            raise err
-
-        _ = bot.send_message(message.chat.id, "🚧 Interrupting agent")
+            self._interruptor.interrupt_chat()
+        except ChatInterruptionError:
+            _ = bot.send_message(message.chat.id, "⚠️ Gateway error: can't interrupt agent session")
+            raise
+        except ChatSuperflousInterruptError:
+            _ = bot.send_message(message.chat.id, "🚧 Chat aleady not running")
+        else:
+            _ = bot.send_message(message.chat.id, "🚧 Interrupting agent")

@@ -11,13 +11,15 @@ class Contact:
     name: str
 
 
-class AlreadyExistContactError(ValueError):
+class ContactAlreadyExistError(ValueError):
     pass
 
 
-class ContactsError(Exception):
+class ContactsGetError(Exception):
     pass
 
+class ContactsSaveError(Exception):
+    pass
 
 class ContactRepo(Protocol):
     def load_contacts(self) -> list[Contact]:...
@@ -41,19 +43,25 @@ class ContactService:
             contacts = self._repo.load_contacts()
         except Exception as err:
             self._logger.error("get contacts problem. cause: %s", err)
-            raise ContactsError("can't get contacts") from err
+            raise ContactsGetError(f"can't get contacts: {err}") from err
         return contacts
 
-    def add_contact(self, chat_id: int, name: str):
+    def is_contact_exist(self, chat_id: int) -> bool:
         contacts = self.get_contacts()
-        exist = False
-        for contact in contacts:
-            if contact.chat_id == chat_id:
-                exist = True
-                break
+        return _is_contact_is_list(chat_id,contacts)
 
-        if exist:
-            raise AlreadyExistContactError()
+    def add_contact(self, chat_id: int, name: str):
+        """Save contact to repo
+
+        Raises:
+            AlreadyExistContactError: If contact already saved
+            ContactsSaveError: If is a unknown contact but can't save it
+            ContactsGetError: If can't get from repo contact
+        """
+        contacts = self.get_contacts()
+
+        if _is_contact_is_list(chat_id,contacts):
+            raise ContactAlreadyExistError()
 
         contacts.append(
             Contact(
@@ -69,6 +77,14 @@ class ContactService:
                 "contact %s:%s is not added. cause: %s",
                 name, chat_id, err,
             )
-            raise ContactsError("new contact recieved but not saved") from err
+            raise ContactsSaveError(f"new contact recieved but not saved: {err}") from err
 
         self._logger.warning("added %s:%s", name, chat_id)
+
+def _is_contact_is_list(chat_id: int,contacts: list[Contact]) -> bool:
+    found = False
+    for contact in contacts:
+        if contact.chat_id == chat_id:
+            found = True
+            break
+    return found

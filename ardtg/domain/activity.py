@@ -39,5 +39,5 @@ class TodayActivity:
             activity = self._repo.get_activity(from_=today)
         except Exception as err:
             self._logger.error("activity not recieved. cause: %s", err)
-            raise ActivityError() from err
+            raise ActivityError(f"activity list not recieved: {err}") from err
         return activity

@@ -121,11 +121,11 @@ class SetProfileHandler(CallBackQueryHandler):
             self._profile_setter.set_profile(choice)
         except ListProfileError:
             _ = bot.answer_callback_query(
-                callback_query_id=call.id, text=f"⚠️ Profile is not exist: {choice}"
+                callback_query_id=call.id, text="⚠️ Gateway error: can't get profile list"
             )
         except ProfileNotExistError as err:
             _ = bot.answer_callback_query(
-                callback_query_id=call.id, text="⚠️ Agent error: profile is not set"
+                callback_query_id=call.id, text=f"⚠️ Profile is not exist: {choice}"
             )
             raise err
         else:

@@ -21,14 +21,19 @@ NO_IMAGE_URL = sentinel("NO_IMAGE_URL")
 class HandlerError(Exception):
     pass
 
-
 class StreamError(Exception):
     pass
 
-class ChatError(Exception):
+class ChatInterruptionError(Exception):
+    pass
+
+class ChatGetSessionError(Exception):
     pass
 
 class ChatSuperflousInterruptError(Exception):
+    pass
+
+class ChatCantInterruptOnHandlerProblemError(Exception):
     pass
 
 class ChatRunningConsolidationError(Exception):
@@ -196,14 +201,23 @@ class Chat(ABC):
             return self._running_session is not NO_SESSION
 
     def interrupt_chat(self):
+        """Interrupt running chat.
+
+        Raises:
+            ChatSuperflousInterruptError
+            ChatError - on failed interruption
+        """
         with self._running_session_mutex:
             if self._running_session == NO_SESSION:
                 raise ChatSuperflousInterruptError()
-            try:
-                self._interruptor.interrupt(self._running_session)
-            except Exception as err:
-                raise ChatError("interruption failed") from err
+            self._interrupt_chat(self._running_session)
             self._logger.info("interrupt running chat. session_id %s", self._running_session)
+
+    def _interrupt_chat(self,session_id: SessionID):
+        try:
+            self._interruptor.interrupt(session_id)
+        except Exception as err:
+            raise ChatInterruptionError(f"interruption failed: {err}") from err
 
     def chat(
         self,
@@ -213,6 +227,16 @@ class Chat(ABC):
     ):
         """Run the agentic loop with the provided tools _DEFAULT_CHAT_STREAM_TIMEOUT
         All events are processed through the introduced event handler
+
+        Raises:
+            ChatRunningConsolidationError: when consolidation running
+            ChatGetSessionError: when can't get session error
+            StreamError: when can't produce stream
+            HandlerError: when handler failed event handling
+            ChatCantInterruptOnHandlerProblemError: when recieve handler error and can't interrupt the chat
+
+        Returns:
+            None
         """
         if self._consolidation_status.is_running():
             raise ChatRunningConsolidationError()
@@ -225,7 +249,7 @@ class Chat(ABC):
 
         try:
             stream = self._get_chat_stream(request,session_id,provided_tools)
-            self._run_chat_stream_event_handling(event_handler,stream)
+            self._run_chat_stream_event_handling(event_handler,session_id,stream)
         finally:
             with self._running_session_mutex:
                 self._running_session = NO_SESSION
@@ -237,7 +261,7 @@ class Chat(ABC):
             return self._session_statement.get_unexpired_session_id()
         except Exception as err:
             self._logger.error("actual session no recieved. cause: %s",err)
-            raise ChatError("can't recieve actual session") from err
+            raise ChatGetSessionError(f"can't recieve actual session for chat: {err}") from err
 
     @abstractmethod
     def _run_chat_stream(
@@ -264,20 +288,35 @@ class Chat(ABC):
             )
         except Exception as err:
             self._logger.error("stream error %s", err)
-            raise StreamError() from err
+            raise StreamError(f"chat stream failed: {err}") from err
 
     def _run_chat_stream_event_handling(
         self,
         event_handler: EventHandler,
+        session_id: SessionID,
         event_stream: Iterator[Event],
     ):
         for ev in event_stream:
             try:
-                self._handle_event(event_handler, ev)
-            except Exception as err:
+                self._handle_event_with_error_wrap(event_handler,ev)
+            except HandlerError as err:
                 self._logger.error("event handling error %s", err)
-                self.interrupt_chat()
-                raise HandlerError() from err
+                self._interrupt_on_handler_error(session_id,err)
+                raise
+
+    def _interrupt_on_handler_error(self,session_id: SessionID,handler_err: HandlerError):
+        try:
+            self._interrupt_chat(session_id)
+        except ChatInterruptionError as interrupt_err:
+            raise ChatCantInterruptOnHandlerProblemError(
+                f"handler failed and chat could not be interrupted: {interrupt_err}. {handler_err}"
+            ) from interrupt_err
+
+    def _handle_event_with_error_wrap(self, handler: EventHandler, event: Event):
+        try:
+            self._handle_event(handler, event)
+        except Exception as err:
+            raise HandlerError(f"event handling failed: {err}") from err
 
     def _handle_event(self, handler: EventHandler, event: Event):
         match event:

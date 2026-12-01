@@ -18,7 +18,7 @@ class ConsolidationStreamError(Exception):
 class ConsolidationRunningChatError(Exception):
     pass
 
-class ConsolidationAlreadyRunningChatError(Exception):
+class ConsolidationAlreadyRunningError(Exception):
     pass
 
 class ConsolidationEventHandler(ABC):
@@ -77,11 +77,19 @@ class Consolidator(ABC):
         pass
 
     def consolidate(self, handler: ConsolidationEventHandler):
+        """Runs a memeory consolidation for agent
+
+        Raise:
+            ConsolidationHandlerError
+            ConsolidationStreamError
+            ConsolidationRunningChatError
+            ConsolidationAlreadyRunningError
+        """
         self._logger.info("consolidation requested")
 
         with self._is_running_mutex:
             if self._is_running:
-                raise ConsolidationAlreadyRunningChatError()
+                raise ConsolidationAlreadyRunningError()
             self._is_running = True
 
         try:
