@@ -21,15 +21,14 @@ class ActivityRepo(Protocol):
         self,
         from_: datetime,
         to: datetime | None = None,
-    ) -> list[ActivityRecord]:
-        ...
+    ) -> list[ActivityRecord]: ...
 
 
 class TodayActivity:
     _repo: ActivityRepo
     _logger: logging.Logger
 
-    def __init__(self, repo: ActivityRepo,logger: logging.Logger):
+    def __init__(self, repo: ActivityRepo, logger: logging.Logger):
         self._repo = repo
         self._logger = logger.getChild("TodayActivity")
 

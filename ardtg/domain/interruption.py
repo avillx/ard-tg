@@ -14,12 +14,12 @@ class InterruptError(Exception):
 class Interruptor(ABC):
     _logger: logging.Logger
 
-    def __init__(self,logger: logging.Logger) -> None:
+    def __init__(self, logger: logging.Logger) -> None:
         super().__init__()
         self._logger = logger.getChild("Interruptor")
 
     @abstractmethod
-    def _call_interruption(self,session_id: SessionID) -> None:
+    def _call_interruption(self, session_id: SessionID) -> None:
         pass
 
     def interrupt(self, session_id: SessionID) -> None:
@@ -31,6 +31,7 @@ class Interruptor(ABC):
         except Exception as err:
             self._logger.error(
                 "session %s is not interrupted. cause %s",
-                session_id, err,
+                session_id,
+                err,
             )
             raise InterruptError() from err

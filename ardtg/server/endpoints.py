@@ -3,15 +3,15 @@ import json
 from typing import TYPE_CHECKING, Any, Protocol, override
 
 import telebot
-from domain.attach import (
+from telebot import types as telebot_types
+
+from ardtg.domain.attach import (
     AttachEnsureContactError,
     AttachIsSuperflousError,
     AttachSendMessageError,
     AttachUnknownContactError,
 )
-from domain.contacts import ContactsGetError
-from telebot import types as telebot_types
-
+from ardtg.domain.contacts import ContactsGetError
 from ardtg.server.http_server import (
     HTTP_STATUS_BAD_REQUEST,
     HTTP_STATUS_FORBIDDEN,
@@ -74,6 +74,7 @@ class Attacher(Protocol):
         await_time: float,
     ) -> None: ...
 
+
 class AttachSessionHandler(EndpointHandler):
     """Serve the `/attach` endpoint
 
@@ -124,7 +125,6 @@ class AttachSessionHandler(EndpointHandler):
                 await_time=float(await_time),
             )
 
-
         except AttachUnknownContactError as err:
             return ErrorResponse(
                 HTTP_STATUS_BAD_REQUEST,
@@ -140,10 +140,9 @@ class AttachSessionHandler(EndpointHandler):
                 HTTP_STATUS_BAD_REQUEST,
                 f"user {chat_id} already recive your messages",
             )
-        except AttachSendMessageError as err :
+        except AttachSendMessageError as err:
             self._logger.error(
-                "can't attach session: %s. for chat_id: %s. cause: %s",
-                session_id,chat_id,err
+                "can't attach session: %s. for chat_id: %s. cause: %s", session_id, chat_id, err
             )
             return Response(HTTP_STATUS_INTERNAL_ERROR)
 
@@ -152,6 +151,7 @@ class AttachSessionHandler(EndpointHandler):
 
 class ContactStorage(Protocol):
     def get_contacts(self) -> list[Contact]: ...
+
 
 class ContactsHandler(EndpointHandler):
     """Serve the `/contacts` endpoint

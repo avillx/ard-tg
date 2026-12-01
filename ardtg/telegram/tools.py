@@ -10,6 +10,7 @@ from ardtg.domain.tool import ToolExecutionError
 if TYPE_CHECKING:
     from telebot import TeleBot
 
+
 class FSToolsFactory:
     def get_tools(self, chat_id: int, bot: TeleBot) -> list[Tool]:
         return [

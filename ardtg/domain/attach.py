@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Protocol
 
+from ardtg.domain.contacts import ContactsGetError
 from ardtg.domain.session import SessionID, SessionSuperfluousSetError
-from domain.contacts import ContactsGetError
 
 if TYPE_CHECKING:
     import logging
@@ -10,14 +10,18 @@ if TYPE_CHECKING:
 class AttachEnsureContactError(Exception):
     pass
 
+
 class AttachIsSuperflousError(Exception):
     pass
+
 
 class AttachSendMessageError(Exception):
     pass
 
+
 class AttachUnknownContactError(Exception):
     pass
+
 
 class Sender(Protocol):
     def send(self, chat_id: int, message: str): ...
@@ -29,6 +33,7 @@ class SessionDefiner(Protocol):
 
 class ContactChecker(Protocol):
     def is_contact_exist(self, chat_id: int) -> bool: ...
+
 
 class AttachService:
     """Serve attaching an agent session to a chat from an external invocation
@@ -76,17 +81,24 @@ class AttachService:
         except SessionSuperfluousSetError as err:
             self._logger.error(
                 "attach already attached session. session_id: %s. for chat_id: %s",
-                session_id,chat_id,
+                session_id,
+                chat_id,
             )
-            raise AttachIsSuperflousError(f"Session attach is superfluous. Messages already received: {err}") from err
+            raise AttachIsSuperflousError(
+                f"Session attach is superfluous. Messages already received: {err}"
+            ) from err
 
         try:
             self._sender.send(chat_id, message)
         except Exception as err:
             self._logger.error(
                 "send attachment message is failed. session: %s. chat: %s. error: %s",
-                session_id,chat_id,err,
+                session_id,
+                chat_id,
+                err,
             )
-            raise AttachSendMessageError(f"gateway has problem. message is not sended: {err}") from err
+            raise AttachSendMessageError(
+                f"gateway has problem. message is not sended: {err}"
+            ) from err
 
         self._logger.info("session %s attached to chat %s", session_id, chat_id)

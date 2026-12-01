@@ -23,9 +23,7 @@ class AgentAPITaskListAdapter(TasksListService):
     @override
     def _list(self) -> list[Task]:
         """Return the tasks configured in the agent."""
-        task_list = list_tasks.sync(
-            client=self._agent_client
-        )
+        task_list = list_tasks.sync(client=self._agent_client)
 
         if task_list is None:
             return []
@@ -39,5 +37,6 @@ class AgentAPITaskListAdapter(TasksListService):
                 schedule=t.schedule,
                 active=False if not isinstance(t.active, bool) else t.active,
                 oneshot=False if not isinstance(t.oneshot, bool) else t.oneshot,
-            ) for t in task_list
+            )
+            for t in task_list
         ]

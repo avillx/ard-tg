@@ -13,6 +13,7 @@ _COMMAND = "interrupt"
 class ChatInterruptor(Protocol):
     def interrupt_chat(self): ...
 
+
 class InterruptHandler(MessageHandler, CommandPrompter):
     """Handle interrupt of the agent stream
 

@@ -18,13 +18,16 @@ class ContactAlreadyExistError(ValueError):
 class ContactsGetError(Exception):
     pass
 
+
 class ContactsSaveError(Exception):
     pass
 
-class ContactRepo(Protocol):
-    def load_contacts(self) -> list[Contact]:...
 
-    def save_contacts(self, contacts: list[Contact]):...
+class ContactRepo(Protocol):
+    def load_contacts(self) -> list[Contact]: ...
+
+    def save_contacts(self, contacts: list[Contact]): ...
+
 
 class ContactService:
     _repo: ContactRepo
@@ -48,7 +51,7 @@ class ContactService:
 
     def is_contact_exist(self, chat_id: int) -> bool:
         contacts = self.get_contacts()
-        return _is_contact_is_list(chat_id,contacts)
+        return _is_contact_is_list(chat_id, contacts)
 
     def add_contact(self, chat_id: int, name: str):
         """Save contact to repo
@@ -60,7 +63,7 @@ class ContactService:
         """
         contacts = self.get_contacts()
 
-        if _is_contact_is_list(chat_id,contacts):
+        if _is_contact_is_list(chat_id, contacts):
             raise ContactAlreadyExistError()
 
         contacts.append(
@@ -75,13 +78,16 @@ class ContactService:
         except Exception as err:
             self._logger.error(
                 "contact %s:%s is not added. cause: %s",
-                name, chat_id, err,
+                name,
+                chat_id,
+                err,
             )
             raise ContactsSaveError(f"new contact recieved but not saved: {err}") from err
 
         self._logger.warning("added %s:%s", name, chat_id)
 
-def _is_contact_is_list(chat_id: int,contacts: list[Contact]) -> bool:
+
+def _is_contact_is_list(chat_id: int, contacts: list[Contact]) -> bool:
     found = False
     for contact in contacts:
         if contact.chat_id == chat_id:

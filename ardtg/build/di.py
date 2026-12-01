@@ -5,25 +5,22 @@ from typing import TYPE_CHECKING
 import telebot
 
 from ardtg.ard_api import Client
-from ardtg.ard_api_adapter.activity import AgentAPIActivityRepo
-from ardtg.ard_api_adapter.chat import AgentAPIChatStreamer
+from ardtg.ard_api_adapter.activity import AgentAPIActivityRepoAdapter
+from ardtg.ard_api_adapter.chat import AgentAPIChatAdapter
 from ardtg.ard_api_adapter.consolidaton import AgentAPIConsolidationAdapter
-from ardtg.ard_api_adapter.interruption import AgentAPIInterruption
+from ardtg.ard_api_adapter.interruption import AgentAPIInterruptionAdapter
 from ardtg.ard_api_adapter.mcp import AgentAPIMCPListAdapter
 from ardtg.ard_api_adapter.profile import AgentAPIProfileAdapter
-from ardtg.ard_api_adapter.session import AgentAPINewSession
+from ardtg.ard_api_adapter.session import AgentAPINewSessionAdapter
 from ardtg.ard_api_adapter.task import AgentAPITaskListAdapter
-from ardtg.ard_api_adapter.tool import AgentAPIResultSink
-from ardtg.build.app import BotApp
+from ardtg.ard_api_adapter.tool import AgentAPIToolExecutorAdapter
+from ardtg.build.app import BotApp, PlaceholderNotifier
 from ardtg.domain.activity import TodayActivity
 from ardtg.domain.attach import AttachService
-from ardtg.domain.chat import ChatService
-from ardtg.domain.consolidation import ConsolidationService
+from ardtg.domain.consolidation import ConsolidatorStatus
 from ardtg.domain.contacts import ContactService
-from ardtg.domain.notifications import BotNotifier, PlaceholderNotifier
 from ardtg.domain.profile import ProfileService
 from ardtg.domain.session import SessionService, SystemTime
-from ardtg.domain.tool import ProvidedToolExecutor
 from ardtg.storage.contacts import ContactJSONStorage
 from ardtg.storage.filestorage import FileStorage
 from ardtg.telegram.handler_activity import ActivityHandler
@@ -39,6 +36,7 @@ from ardtg.telegram.middleware import (
     UserContactKeeper,
     UserWhitelistMiddleware,
 )
+from ardtg.telegram.notifier import StatusTelegramNotifier
 from ardtg.telegram.sender import TelegramMessangeSenderBot
 from ardtg.telegram.service import TELEGRAM_GUIDE, BasicHandler, TelegramService
 from ardtg.telegram.stickers import StickerToolsFactory
@@ -72,10 +70,8 @@ def build_app(cfg: Config) -> BotApp:
         storage_path=cfg.file_storage_path,
     )
 
-    contacts_json_storage = ContactJSONStorage(_storage=contacts_file_storage)
-
     contact_service = ContactService(
-        repo=contacts_json_storage,
+        repo=ContactJSONStorage(_storage=contacts_file_storage),
         logger=logger,
     )
 
@@ -98,18 +94,25 @@ def build_app(cfg: Config) -> BotApp:
 
     profile_repo = AgentAPIProfileAdapter(agent_client=agent_api_client)
 
-    proifle_service = ProfileService(
+    profile_service = ProfileService(
         profile_repo=profile_repo,
+        logger=logger,
     )
 
-    new_agent_session = AgentAPINewSession(agent_client=agent_api_client)
+    interruptor = AgentAPIInterruptionAdapter(
+        client=agent_api_client,
+        logger=logger,
+    )
+
+    new_agent_session = AgentAPINewSessionAdapter(agent_client=agent_api_client)
 
     session_service = SessionService(
-        profile_statement=proifle_service,
+        profile_statement=profile_service,
         life_time=cfg.session_life_time,
         instruction=TELEGRAM_GUIDE,
         logger=logger,
         session_creator=new_agent_session,
+        interruptor=interruptor,
         time=SystemTime(),
     )
 
@@ -118,23 +121,31 @@ def build_app(cfg: Config) -> BotApp:
         storage_path=str(Path(cfg.agent_datapath) / "tmp"),
     )
 
-    interruptor = AgentAPIInterruption(
-        client=agent_api_client,
+    # the chat and the consolidator need each other's status, the glue object
+    # breaks the cycle
+    consolidation_status = ConsolidatorStatus()
+
+    chat = AgentAPIChatAdapter(
+        agent_url=cfg.agent_url,
+        agent_client=agent_api_client,
+        session_statement=session_service,
+        consolidation_status=consolidation_status,
+        interruptor=interruptor,
         logger=logger,
     )
 
-    interruption_handler = InterruptHandler(
-        interruptor=interruptor,
-        session_statement=session_service,
+    consolidation_streamer = AgentAPIConsolidationAdapter(
+        client=agent_api_client,
+        agent_url=cfg.agent_url,
+        chat_status=chat,
+        logger=logger,
     )
+
+    consolidation_status.set_consolidator(consolidation_streamer)
 
     tasks_list = AgentAPITaskListAdapter(
         client=agent_api_client,
         logger=logger,
-    )
-
-    tasks_handler = TasksHandler(
-        task_list_service=tasks_list,
     )
 
     mcp_repo = AgentAPIMCPListAdapter(
@@ -142,50 +153,18 @@ def build_app(cfg: Config) -> BotApp:
         logger=logger,
     )
 
-    mcp_handler = MCPHandler(
-        mcp_repo=mcp_repo,
-    )
-
-    activity_repo = AgentAPIActivityRepo(client=agent_api_client, logger=logger)
-
-    today_activity = TodayActivity(repo=activity_repo)
-
-    activity_handler = ActivityHandler(
-        today_activity=today_activity,
-    )
-
-    new_session_handler = NewSessionHandler(
-        interruptor=interruptor,
-        session_dropper=session_service,
-        session_statement=session_service,
-    )
-
-    consolidation_streamer = AgentAPIConsolidationAdapter(
+    activity_repo = AgentAPIActivityRepoAdapter(
         client=agent_api_client,
-        agent_url=cfg.agent_url,
-    )
-
-    consolidator = ConsolidationService(
-        consolidation_streamer=consolidation_streamer,
         logger=logger,
     )
 
-    consolidation_handler = ConsolidationHandler(
-        consolidator=consolidator,
+    today_activity = TodayActivity(
+        repo=activity_repo,
         logger=logger,
     )
 
-    show_profile_handler = ShowProfileHandler(
-        profile_source=profile_repo,
-    )
-
-    set_profile_handler = SetProfileHandler(
-        profile_setter=proifle_service,
-    )
-
-    chat_streamer = AgentAPIChatStreamer(
-        agent_client=agent_api_client,
-        agent_url=cfg.agent_url,
+    tool_executor = AgentAPIToolExecutorAdapter(
+        client=agent_api_client,
         logger=logger,
     )
 
@@ -198,37 +177,28 @@ def build_app(cfg: Config) -> BotApp:
             )
         )
 
-    tool_call_sink = AgentAPIResultSink(client=agent_api_client, logger=logger)
-
-    tool_executor = ProvidedToolExecutor(
-        sink=tool_call_sink,
-    )
-
-    chat = ChatService(
-        chat_streamer=chat_streamer,
-        interruptor=interruptor,
-        session_statement=session_service,
-        logger=logger,
-    )
-
-    general_message_handler = GeneralMessageHandler(
-        chat=chat,
-        tool_factories=tool_factories,
-        storage=user_attachments_storage,
-        tool_executor=tool_executor,
-        logger=logger,
-    )
-
     telegram_handlers: list[BasicHandler] = [
-        interruption_handler,
-        tasks_handler,
-        mcp_handler,
-        activity_handler,
-        new_session_handler,
-        consolidation_handler,
-        show_profile_handler,
-        set_profile_handler,
-        general_message_handler,
+        InterruptHandler(interruptor=chat),
+        TasksHandler(task_list_service=tasks_list),
+        MCPHandler(mcp_list=mcp_repo),
+        ActivityHandler(today_activity=today_activity),
+        NewSessionHandler(
+            interruptor=interruptor,
+            session_dropper=session_service,
+        ),
+        ConsolidationHandler(
+            consolidator=consolidation_streamer,
+            logger=logger,
+        ),
+        ShowProfileHandler(profile_list=profile_service),
+        SetProfileHandler(profile_setter=profile_service),
+        GeneralMessageHandler(
+            chat=chat,
+            tool_factories=tool_factories,
+            storage=user_attachments_storage,
+            tool_executor=tool_executor,
+            logger=logger,
+        ),
     ]
 
     telegram_service = TelegramService(
@@ -239,22 +209,23 @@ def build_app(cfg: Config) -> BotApp:
     telegram_messanger_bot = TelegramMessangeSenderBot(bot=bot)
 
     attachment_service = AttachService(
-        sender=telegram_messanger_bot,
         session_definer=session_service,
+        contact_checker=contact_service,
+        sender=telegram_messanger_bot,
         logger=logger,
     )
 
     notifier = PlaceholderNotifier(logger)
     if cfg.notify_chat_id is not None:
-        notifier = BotNotifier(
-            sender=telegram_messanger_bot,
+        notifier = StatusTelegramNotifier(
+            bot=bot,
             notify_chat_id=cfg.notify_chat_id,
             logger=logger,
         )
 
     return BotApp(
         attacher=attachment_service,
-        contact_store=contact_service,
+        contact_storage=contact_service,
         telegram_service=telegram_service,
         notifier=notifier,
         webhook_url=cfg.webhook_url,

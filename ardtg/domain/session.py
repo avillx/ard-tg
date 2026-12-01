@@ -12,6 +12,7 @@ NO_SESSION = sentinel("NO_SESSION")
 
 SessionID = str
 
+
 class SessionSuperfluousDropError(Exception):
     pass
 
@@ -98,8 +99,10 @@ class SessionService:
             try:
                 self._interruptor.interrupt(self._actual_session)
             except Exception as err:
-                self._logger.error("can't interrupt session for drop session. cause: %s",err)
-                raise SessionDropError(f"session drop problem: can't interrupt session {err}") from err
+                self._logger.error("can't interrupt session for drop session. cause: %s", err)
+                raise SessionDropError(
+                    f"session drop problem: can't interrupt session {err}"
+                ) from err
 
             self._actual_session = NO_SESSION
             self._additional_time = 0.0
@@ -153,7 +156,5 @@ class SessionService:
             self._logger.error("new session not created. cause: %s", err)
             raise SessionCreationError() from err
 
-        self._logger.info(
-            "created new session with id: %s", self._actual_session
-        )
+        self._logger.info("created new session with id: %s", self._actual_session)
         return session_id

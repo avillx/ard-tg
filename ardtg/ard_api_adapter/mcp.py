@@ -12,20 +12,14 @@ if TYPE_CHECKING:
 class AgentAPIMCPListAdapter(MCPList):
     _agent_client: Client
 
-    def __init__(
-        self,
-        client: Client,
-        logger: logging.Logger
-    ) -> None:
+    def __init__(self, client: Client, logger: logging.Logger) -> None:
         super().__init__(logger)
         self._agent_client = client
 
     @override
     def _load_mcp_list(self) -> list[str]:
         """Return the MCP servers known to the agent."""
-        mcp_servers = list_mcp_servers.sync(
-            client=self._agent_client
-        )
+        mcp_servers = list_mcp_servers.sync(client=self._agent_client)
 
         if mcp_servers is None:
             return []

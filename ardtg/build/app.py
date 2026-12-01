@@ -17,13 +17,14 @@ if TYPE_CHECKING:
 
     import telebot
 
-    from ardtg.domain.attach import Attacher
-    from ardtg.domain.contacts import ContactStore
+    from ardtg.server.endpoints import Attacher, ContactStorage
     from ardtg.telegram.service import TelegramService
 
+
 class AppStatusNotifier(Protocol):
-    def notify_about_up(self):...
-    def notify_about_down(self):...
+    def notify_about_up(self): ...
+    def notify_about_down(self): ...
+
 
 class PlaceholderNotifier:
     _logger: logging.Logger
@@ -51,7 +52,7 @@ class BotApp:
     def __init__(
         self,
         attacher: Attacher,
-        contact_store: ContactStore,
+        contact_storage: ContactStorage,
         telegram_service: TelegramService,
         notifier: AppStatusNotifier | None,
         webhook_url: str | None,
@@ -66,9 +67,9 @@ class BotApp:
         self._telegram_service = telegram_service
 
         # routes
-        self._http_server.get("/contacts", ContactsHandler(contact_store, logger))
+        self._http_server.get("/contacts", ContactsHandler(contact_storage, logger))
         self._http_server.get("/health", HealthHandler())
-        self._http_server.post("/attach", AttachSessionHandler(attacher))
+        self._http_server.post("/attach", AttachSessionHandler(attacher, logger))
         if webhook_url is not None:
             webhook_path = f"/bot/{secrets.token_hex(16)}"
             self._secret_webhook_token = secrets.token_hex(32)

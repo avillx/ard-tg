@@ -82,10 +82,14 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
                 rich_message.send_final_message("⚠️ Can't handle consolidation messages")
                 raise
             except ConsolidationStreamError:
-                rich_message.send_final_message("⚠️ Consolidation can't be started. Agent unreachible")
+                rich_message.send_final_message(
+                    "⚠️ Consolidation can't be started. Agent unreachible"
+                )
                 raise
             except ConsolidationRunningChatError:
-                rich_message.send_final_message("⚠️ Consolidation can't be started when agent chat is running")
+                rich_message.send_final_message(
+                    "⚠️ Consolidation can't be started when agent chat is running"
+                )
             except ConsolidationAlreadyRunningError:
                 rich_message.send_final_message("⚠️ Consolidation already is running")
             else:

@@ -121,7 +121,7 @@ class NiceHTTPServer:
                 try:
                     response = handler.handle(self.headers, self.rfile.read(length))
                 except Exception as err:  # noqa: BLE001
-                    logger.error("endpoint: %s. handle request problem: %s",self.path, err)
+                    logger.error("endpoint: %s. handle request problem: %s", self.path, err)
                     self.send_response(HTTP_STATUS_INTERNAL_ERROR)
                     self.end_headers()
                 else:

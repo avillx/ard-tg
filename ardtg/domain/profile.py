@@ -42,7 +42,7 @@ class ProfileService:
     _profile_repo: ProfileRepo
     _logger: logging.Logger
 
-    def __init__(self, profile_repo: ProfileRepo,logger: logging.Logger) -> None:
+    def __init__(self, profile_repo: ProfileRepo, logger: logging.Logger) -> None:
         self._profile_repo = profile_repo
         self._selected_profile = DEFAULT_PROFILE
         self._logger = logger.getChild("Profile")

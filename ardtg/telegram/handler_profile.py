@@ -29,8 +29,10 @@ _COMMAND = "profile"
 class ProfileSetter(Protocol):
     def set_profile(self, profile_name: ProfileName): ...
 
+
 class ProfileList(Protocol):
     def all_profiles(self) -> list[Profile]: ...
+
 
 class ShowProfileHandler(MessageHandler, CommandPrompter):
     _profile_list: ProfileList
@@ -55,9 +57,7 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get profiles")
             raise err
 
-        rich_message = InputRichMessage(
-            markdown=self._built_message(profiles)
-        )
+        rich_message = InputRichMessage(markdown=self._built_message(profiles))
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,

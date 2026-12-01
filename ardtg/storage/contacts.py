@@ -17,7 +17,7 @@ class ContactJSONStorage(ContactRepo):
         self._storage = _storage
 
     @override
-    def get_contacts(self) -> list[Contact]:
+    def load_contacts(self) -> list[Contact]:
         try:
             data = self._storage.get(_CONTACTS_FILE)
             contacts_raw = json.loads(data)  # pyright: ignore[reportAny]

@@ -9,11 +9,13 @@ if TYPE_CHECKING:
 
     from ardtg.ard_api import Client
 
-def model_to_profile(profile_name:str,profile: models.Profile) -> Profile:
+
+def model_to_profile(profile_name: str, profile: models.Profile) -> Profile:
     return Profile(
         name=profile_name,
         description="" if isinstance(profile.description, Unset) else profile.description,
     )
+
 
 class AgentAPIProfileAdapter(ProfileRepo):
     _agent_client: Client
@@ -33,5 +35,5 @@ class AgentAPIProfileAdapter(ProfileRepo):
 
         return [
             model_to_profile(profile_name, profile)
-            for profile_name,profile in resp.additional_properties.items()
+            for profile_name, profile in resp.additional_properties.items()
         ]

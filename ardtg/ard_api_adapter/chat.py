@@ -26,10 +26,9 @@ if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator, Mapping
 
-    from domain.interruption import Interruptor
-
     from ardtg.ard_api import Client
     from ardtg.ard_api.types import Unset
+    from ardtg.domain.interruption import Interruptor
     from ardtg.domain.session import SessionID
 
 
@@ -229,7 +228,7 @@ class AgentAPIChatAdapter(Chat):
         interruptor: Interruptor,
         logger: logging.Logger,
     ):
-        super().__init__(session_statement,interruptor,consolidation_status,logger)
+        super().__init__(session_statement, interruptor, consolidation_status, logger)
         self._agent_url = agent_url
         self._agent_client = agent_client
 

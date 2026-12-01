@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import logging
 
+
 class TaskError(Exception):
     pass
 
@@ -23,7 +24,7 @@ class Task:
 class TasksListService(ABC):
     _logger: logging.Logger
 
-    def __init__(self,logger: logging.Logger) -> None:
+    def __init__(self, logger: logging.Logger) -> None:
         super().__init__()
         self._logger = logger.getChild("TasksList")
 
@@ -35,7 +36,7 @@ class TasksListService(ABC):
         try:
             task_list = self._list()
         except Exception as err:
-            self._logger.error("cant get list of tasks. cause: %s",err)
+            self._logger.error("cant get list of tasks. cause: %s", err)
             raise TaskError() from err
 
         self._logger.info("list recieved")

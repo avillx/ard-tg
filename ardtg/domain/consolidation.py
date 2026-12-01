@@ -12,14 +12,18 @@ if TYPE_CHECKING:
 class ConsolidationHandlerError(Exception):
     pass
 
+
 class ConsolidationStreamError(Exception):
     pass
+
 
 class ConsolidationRunningChatError(Exception):
     pass
 
+
 class ConsolidationAlreadyRunningError(Exception):
     pass
+
 
 class ConsolidationEventHandler(ABC):
     @abstractmethod
@@ -32,14 +36,16 @@ class ConsolidationEventHandler(ABC):
 
 
 class ChatStatus(Protocol):
-    def is_chat_running(self)-> bool: ...
+    def is_chat_running(self) -> bool: ...
+
 
 class ConsolidatorStatus:
     """ConsolidatorStatus is a glue code for avoid cycle deps.
 
     Is provide ConsolidationStatus protocol for chat.
     """
-    _consolidator: Consolidator| None
+
+    _consolidator: Consolidator | None
 
     def __init__(self):
         self._consolidator = None
@@ -49,7 +55,7 @@ class ConsolidatorStatus:
             raise Exception("can't check consolidation status, consolidator is not provided")
         return self._consolidator.is_consolidation_running()
 
-    def set_consolidator(self,consolidator: Consolidator):
+    def set_consolidator(self, consolidator: Consolidator):
         self._consolidator = consolidator
 
 
@@ -97,7 +103,6 @@ class Consolidator(ABC):
         finally:
             with self._is_running_mutex:
                 self._is_running = False
-
 
     def _mutex_unsafe_consolidation(self, handler: ConsolidationEventHandler):
         if self._chat_status.is_chat_running():

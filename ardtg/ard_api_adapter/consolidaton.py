@@ -24,7 +24,7 @@ class AgentAPIConsolidationAdapter(Consolidator):
         chat_status: ChatStatus,
         logger: logging.Logger,
     ) -> None:
-        super().__init__(chat_status,logger)
+        super().__init__(chat_status, logger)
         self._agent_client = client
         self._agent_url = agent_url
 

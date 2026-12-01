@@ -14,6 +14,7 @@ class ToolExecutionError(Exception):
 class ToolSendResultError(Exception):
     pass
 
+
 class ToolExecutor(ABC):
     _logger: logging.Logger
 
@@ -35,7 +36,7 @@ class ToolExecutor(ABC):
             try:
                 text_result = tool.execute(event.args)
             except ToolExecutionError as err:
-                self._logger.warning("tool execution failed. cause %s",err)
+                self._logger.warning("tool execution failed. cause %s", err)
                 text_result = f"tool error: {err}"
 
         content = ContentPart(
@@ -51,5 +52,5 @@ class ToolExecutor(ABC):
         try:
             self._send_result(result)
         except Exception as err:
-            self._logger.error("tool result is not sended. cause: %s",err)
+            self._logger.error("tool result is not sended. cause: %s", err)
             raise ToolSendResultError("Tool executed, but agent not recieve result") from err
