@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.tasks import list_tasks
+from ardtg.domain.error import AgentAPIError
 from ardtg.domain.task import Task, TasksListService
 
 if TYPE_CHECKING:
@@ -21,9 +22,14 @@ class AgentAPITaskListAdapter(TasksListService):
         self._agent_client = client
 
     @override
-    def _list(self) -> list[Task]:
+    def _get_list(self) -> list[Task]:
         """Return the tasks configured in the agent."""
-        task_list = list_tasks.sync(client=self._agent_client)
+        try:
+            task_list = list_tasks.sync(
+                client=self._agent_client,
+            )
+        except Exception as err:
+            raise AgentAPIError(f"tasks: {err}") from err
 
         if task_list is None:
             return []

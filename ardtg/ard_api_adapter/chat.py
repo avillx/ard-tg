@@ -1,7 +1,7 @@
 import json
 from typing import TYPE_CHECKING, Any, Protocol, Self, cast, override
 
-import ardtg.ard_api.models as models
+from ardtg.ard_api import models
 from ardtg.domain.chat import (
     NO_IMAGE_URL,
     Chat,
@@ -21,10 +21,15 @@ from ardtg.domain.chat import (
     ToolErrorEvent,
     ToolResultEvent,
 )
+from ardtg.domain.error import AgentAPIError
+
+EXPECTED_OK_STAUS_CODE = 200
 
 if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator, Mapping
+
+    import httpx2
 
     from ardtg.ard_api import Client
     from ardtg.ard_api.types import Unset
@@ -40,6 +45,10 @@ class EventType(Protocol):
     def from_dict(cls, data: Mapping[str, Any], /) -> Self: ...  # pyright: ignore[reportExplicitAny]
 
 
+class UnexpectedStreamStatusCodeError(Exception):
+    pass
+
+
 _EVENT_TYPE_MAP: dict[str, type[EventType]] = {
     models.LoopExitEventType.LOOP_EXIT: models.LoopExitEvent,
     models.CompletionEventType.COMPLETE: models.CompletionEvent,
@@ -51,7 +60,7 @@ _EVENT_TYPE_MAP: dict[str, type[EventType]] = {
 }
 
 
-def cast_data_to_event(data: str):
+def cast_data_to_event(data: str) -> EventType:
     raw_str = data.removeprefix("data: ")
     event_dict = json.loads(raw_str)  # pyright: ignore[reportAny]
     event_type_name: str = event_dict.get("type")  # pyright: ignore[reportAny]
@@ -61,7 +70,7 @@ def cast_data_to_event(data: str):
     return event_type.from_dict(event_dict)  # pyright: ignore[reportAny]
 
 
-def cast_data_to_error(data: str):
+def cast_data_to_error(data: str) -> EventType:
     raw_str = data.removeprefix("error: ")
     error_dict = json.loads(raw_str)  # pyright: ignore[reportAny]
     return models.Error.from_dict(error_dict)  # pyright: ignore[reportAny]
@@ -97,7 +106,7 @@ def cast_tool_args(
     if isinstance(external, str):
         res = json.loads(external)  # pyright: ignore[reportAny]
         if not isinstance(res, dict):
-            raise ValueError(f"expected dictionary, got: {type(external).__name__}")
+            raise TypeError(f"expected dictionary, got: {type(external).__name__}")
         return cast("ToolArgs", res)
 
     return {}
@@ -131,7 +140,7 @@ def cast_content_parts(extenral: list[models.ContentPart]) -> list[ContentPart]:
     ]
 
 
-def cast_to_internal(externtal_event: EventType) -> Event:
+def cast_to_internal(externtal_event: EventType) -> Event:  # noqa: PLR0911
     match externtal_event:
         case models.LoopExitEvent():
             cause = externtal_event.cause if isinstance(externtal_event.cause, str) else None
@@ -162,7 +171,7 @@ def cast_to_internal(externtal_event: EventType) -> Event:
 
         case models.ProvidedToolCallEvent():
             if not isinstance(externtal_event.result_id, str):
-                raise ValueError("agent api has no result id")
+                raise AgentAPIError("agent api has no result id")
 
             return ProvidedToolCallEvent(
                 agent_id=externtal_event.agent_id,
@@ -192,15 +201,14 @@ def determine_internal_response(data: str) -> Event | StopStream:
 
 def prepare_tools(tools: list[Tool]) -> list[models.ProvidedToolServer]:
 
-    allowed_tools: list[models.ProvidedTool] = []
-    for t in tools:
-        allowed_tools.append(
-            models.ProvidedTool(
-                name=t.name(),
-                description=t.description(),
-                schema=models.ProvidedToolSchema.from_dict(t.schema()),
-            )
+    allowed_tools = [
+        models.ProvidedTool(
+            name=t.name(),
+            description=t.description(),
+            schema=models.ProvidedToolSchema.from_dict(t.schema()),
         )
+        for t in tools
+    ]
 
     return [models.ProvidedToolServer(tools=allowed_tools)]
 
@@ -219,15 +227,16 @@ class AgentAPIChatAdapter(Chat):
     _agent_url: str
     _agent_client: Client
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - so strict DI is better than any implicit shit
         self,
+        *,
         agent_url: str,
         agent_client: Client,
         session_statement: SessionStatement,
         consolidation_status: ConsolidationStatus,
         interruptor: Interruptor,
         logger: logging.Logger,
-    ):
+    ) -> None:
         super().__init__(session_statement, interruptor, consolidation_status, logger)
         self._agent_url = agent_url
         self._agent_client = agent_client
@@ -238,7 +247,7 @@ class AgentAPIChatAdapter(Chat):
                 self._agent_url.rstrip("/"),
                 "chat",
                 sesssion_id,
-            ]
+            ],
         )
 
     @override
@@ -260,14 +269,30 @@ class AgentAPIChatAdapter(Chat):
 
         httpx_client = self._agent_client.get_httpx_client()
 
+        try:
+            return self._handle_stream(
+                chat_body=chat_body,
+                url=self._build_url(session_id),
+                httpx_client=httpx_client,
+            )
+        except Exception as err:
+            raise AgentAPIError(f"chat: {err}") from err
+
+    def _handle_stream(
+        self,
+        *,
+        chat_body: models.ChatBody,
+        url: str,
+        httpx_client: httpx2.Client,
+    ) -> Iterator[Event]:
         with httpx_client.stream(
             method="POST",
-            url=self._build_url(session_id),
+            url=url,
             json=chat_body.to_dict(),
             timeout=_DEFAULT_CHAT_STREAM_TIMEOUT,
         ) as response:
-            if response.status_code != 200:
-                raise Exception("agent api error", response.status_code, response.text)
+            if response.status_code != EXPECTED_OK_STAUS_CODE:
+                raise UnexpectedStreamStatusCodeError(f"cause: {response.text}")
             for line in response.iter_lines():
                 # keepalive strings is empty
                 if line == "":

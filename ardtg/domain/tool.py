@@ -25,7 +25,8 @@ class ToolExecutor(ABC):
     def _send_result(self, res: ToolResult) -> None:
         pass
 
-    def process_provided_toolcall(self, tools: list[Tool], event: ProvidedToolCallEvent):
+    def process_provided_toolcall(self, tools: list[Tool], event: ProvidedToolCallEvent) -> None:
+
         tool: Tool | None = None
         for t in tools:
             if t.name() == event.tool:

@@ -31,7 +31,7 @@ class RichMessage:
         chat_id: int,
         draft_id: int,
         logger: logging.Logger,
-    ):
+    ) -> None:
         self._bot = bot
         self._draft_id = draft_id
         self._chat_id = chat_id
@@ -48,17 +48,19 @@ class RichMessage:
         self._text_drafts.append(text)
         self._send_reduced_steps()
 
-    def _send_reduced_steps(self):
+    def _send_reduced_steps(self) -> None:
         draft = "\n\n".join(self._text_drafts)
         self._send_draft(draft)
 
-    def _send_draft(self, text: str):
+    def _send_draft(self, text: str) -> None:
         rich_message = telebot_types.InputRichMessage(
             markdown=text,
         )
         try:
             _ = self._bot.send_rich_message_draft(
-                chat_id=self._chat_id, draft_id=self._draft_id, rich_message=rich_message
+                chat_id=self._chat_id,
+                draft_id=self._draft_id,
+                rich_message=rich_message,
             )
         except Exception as err:
             raise SendDraftError(f"cause when sending rich message dreaft: {err}") from err

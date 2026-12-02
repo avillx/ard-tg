@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING, override
 
-import ardtg.ard_api.models as models
+from ardtg.ard_api import models
 from ardtg.ard_api.api.activity import get_activity
 from ardtg.ard_api.types import UNSET
 from ardtg.domain.activity import ActivityRecord, ActivityRepo
+from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
 
 if TYPE_CHECKING:
     import logging
@@ -36,40 +37,35 @@ class AgentAPIActivityRepoAdapter(ActivityRepo):
             to=to if to is not None else UNSET,
         )
 
-        resp = get_activity.sync(
-            client=self._agent_client,
-            body=request,
-        )
+        try:
+            resp = get_activity.sync(
+                client=self._agent_client,
+                body=request,
+            )
+        except Exception as err:
+            raise AgentAPIError(f"activity: {err}") from err
 
         # list[models.ActivityRecord] is only valid result
         # when resp is a list, then no need to handle errors
         if isinstance(resp, list):
             return cast_to_domain(resp)
 
-        handle_errors(resp)
-        return []
+        match resp:
+            case models.ValidationError():
+                raise AgentAPIError(repr(resp.to_dict()))
+
+            case models.Error():
+                raise AgentAPIError(str(resp.message))
+
+            case None:
+                raise AgentEmptyResponseError("activity")
 
 
 def cast_to_domain(resp: list[models.ActivityRecord]) -> list[ActivityRecord]:
-    result: list[ActivityRecord] = []
-    for record in resp:
-        result.append(
-            ActivityRecord(
-                date=record.date,
-                content=record.content,
-            )
+    return [
+        ActivityRecord(
+            date=record.date,
+            content=record.content,
         )
-
-    return result
-
-
-def handle_errors(resp: models.Error | models.ValidationError | list[models.ActivityRecord] | None):
-    match resp:
-        case models.ValidationError():
-            raise Exception(f"invalid request,{resp.to_dict()}")
-
-        case models.Error():
-            raise Exception(f"problem: {resp.message}")
-
-        case _:
-            raise Exception("agent api return unexpected result")
+        for record in resp
+    ]

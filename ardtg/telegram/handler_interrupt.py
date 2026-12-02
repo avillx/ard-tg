@@ -11,7 +11,7 @@ _COMMAND = "interrupt"
 
 
 class ChatInterruptor(Protocol):
-    def interrupt_chat(self): ...
+    def interrupt_chat(self) -> None: ...
 
 
 class InterruptHandler(MessageHandler, CommandPrompter):
@@ -22,7 +22,7 @@ class InterruptHandler(MessageHandler, CommandPrompter):
 
     _interruptor: ChatInterruptor
 
-    def __init__(self, interruptor: ChatInterruptor):
+    def __init__(self, interruptor: ChatInterruptor) -> None:
         self._interruptor = interruptor
 
     @override

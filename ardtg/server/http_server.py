@@ -17,13 +17,17 @@ HTTP_STATUS_NOT_FOUND = 404
 HTTP_STATUS_INTERNAL_ERROR = 500
 
 
+class HTTPServerError(Exception):
+    pass
+
+
 class Response:
     _code: int
 
     def __init__(self, code: int) -> None:
         self._code = code
 
-    def send(self, hanlder: BaseHTTPRequestHandler):
+    def send(self, hanlder: BaseHTTPRequestHandler) -> None:
         hanlder.send_response(self._code)
         hanlder.end_headers()
 
@@ -36,7 +40,7 @@ class ErrorResponse(Response):
         self._problem = problem
 
     @override
-    def send(self, hanlder: BaseHTTPRequestHandler):
+    def send(self, hanlder: BaseHTTPRequestHandler) -> None:
         hanlder.send_error(code=self._code, explain=self._problem)
         hanlder.end_headers()
 
@@ -49,7 +53,7 @@ class JSONResponse(Response):
         self._content = content
 
     @override
-    def send(self, hanlder: BaseHTTPRequestHandler):
+    def send(self, hanlder: BaseHTTPRequestHandler) -> None:
         response_body = json.dumps(self._content).encode("utf-8")
 
         hanlder.send_response(self._code)
@@ -62,7 +66,7 @@ class JSONResponse(Response):
 
 class EndpointHandler(ABC):
     @abstractmethod
-    def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
+    def handle(self, headers: Message[str, str], body: bytes) -> Response:
         pass
 
 
@@ -82,18 +86,18 @@ class NiceHTTPServer:
         self._post_routes = {}
         self._stdlib_server = self._build_ugly_stdlib_server()
 
-    def get(self, endpoint: str, handler: EndpointHandler):
+    def get(self, endpoint: str, handler: EndpointHandler) -> None:
         self._get_routes[endpoint] = handler
 
-    def post(self, endpoint: str, handler: EndpointHandler):
+    def post(self, endpoint: str, handler: EndpointHandler) -> None:
         self._post_routes[endpoint] = handler
 
-    def serve_forever(self):
+    def serve_forever(self) -> None:
         try:
             self._stdlib_server.serve_forever()
         except Exception as err:
             self._logger.error("serve error: %s", err)
-            raise ServeError() from err
+            raise ServeError from err
 
     def _build_ugly_stdlib_server(self) -> ThreadingHTTPServer:
         get_routes = self._get_routes
@@ -101,16 +105,16 @@ class NiceHTTPServer:
         logger = self._logger.getChild("HTTPRequestHandler")
 
         class HTTPRequestHandler(BaseHTTPRequestHandler):
-            def __init__(self, request, client_address, server):  # pyright: ignore[reportMissingParameterType, reportAny]
+            def __init__(self, request, client_address, server) -> None:  # noqa: ANN001 - any way just expose trough
                 super().__init__(request, client_address, server)
 
-            def do_GET(self):
+            def do_GET(self) -> None:
                 self.respond_with_routes(get_routes)
 
-            def do_POST(self):
+            def do_POST(self) -> None:
                 self.respond_with_routes(post_routes)
 
-            def respond_with_routes(self, handler_map: dict[str, EndpointHandler]):
+            def respond_with_routes(self, handler_map: dict[str, EndpointHandler]) -> None:
                 handler = handler_map.get(self.path)
                 if handler is None:
                     self.send_response(HTTP_STATUS_NOT_FOUND)
@@ -128,7 +132,7 @@ class NiceHTTPServer:
                     response.send(self)
 
             @override
-            def log_message(self, format: str, *args):  # pyright: ignore[reportAny, reportMissingParameterType]
-                logger.info(format, *args)  # pyright: ignore[reportAny]
+            def log_message(self, format: str, *args) -> None:  # noqa: ANN002 - stdlib class singature problem
+                logger.info(format, *args)
 
         return ThreadingHTTPServer((_SERVER_HOST, _SERVER_PORT), HTTPRequestHandler)

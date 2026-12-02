@@ -29,7 +29,7 @@ class NewSessionHandler(MessageHandler, CommandPrompter):
         self,
         interruptor: Interruptor,
         session_dropper: SessionDropper,
-    ):
+    ) -> None:
         self._interruptor = interruptor
         self._session_dropper = session_dropper
 

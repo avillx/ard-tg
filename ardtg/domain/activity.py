@@ -28,7 +28,7 @@ class TodayActivity:
     _repo: ActivityRepo
     _logger: logging.Logger
 
-    def __init__(self, repo: ActivityRepo, logger: logging.Logger):
+    def __init__(self, repo: ActivityRepo, logger: logging.Logger) -> None:
         self._repo = repo
         self._logger = logger.getChild("TodayActivity")
 

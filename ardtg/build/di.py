@@ -62,7 +62,7 @@ def build_app(cfg: Config) -> BotApp:
     bot.setup_middleware(
         LoggingMiddleware(
             logger=logger,
-        )
+        ),
     )
 
     contacts_file_storage = FileStorage(
@@ -80,14 +80,14 @@ def build_app(cfg: Config) -> BotApp:
             UserWhitelistMiddleware(
                 allowed_chats=cfg.allowed_chats,
                 logger=logger,
-            )
+            ),
         )
 
     bot.setup_middleware(
         UserContactKeeper(
             contact_sink=contact_service,
             logger=logger,
-        )
+        ),
     )
 
     agent_api_client = Client(base_url=cfg.agent_url)
@@ -174,7 +174,7 @@ def build_app(cfg: Config) -> BotApp:
             StickerToolsFactory(
                 sticker_pack_name=cfg.sticker_pack,
                 logger=logger,
-            )
+            ),
         )
 
     telegram_handlers: list[BasicHandler] = [

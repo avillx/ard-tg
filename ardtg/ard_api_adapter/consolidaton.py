@@ -1,11 +1,19 @@
 from typing import TYPE_CHECKING, override
 
-from ardtg.ard_api_adapter.chat import StopStream, determine_internal_response
+from ardtg.ard_api_adapter.chat import (
+    EXPECTED_OK_STAUS_CODE,
+    StopStream,
+    UnexpectedStreamStatusCodeError,
+    determine_internal_response,
+)
 from ardtg.domain.consolidation import ChatStatus, Consolidator
+from ardtg.domain.error import AgentAPIError
 
 if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator
+
+    from httpx2 import Response
 
     from ardtg.ard_api import Client
     from ardtg.domain.chat import Event
@@ -34,7 +42,7 @@ class AgentAPIConsolidationAdapter(Consolidator):
                 self._agent_url.rstrip("/"),
                 "memory",
                 "consolidate",
-            ]
+            ],
         )
 
     @override
@@ -46,18 +54,24 @@ class AgentAPIConsolidationAdapter(Consolidator):
 
         httpx_client = self._agent_client.get_httpx_client()
 
-        with httpx_client.stream(
-            method="POST",
-            timeout=_DEFAULT_CONSOLIDATION_STREAM_TIMEOUT,
-            url=self._endpoint(),
-        ) as response:
-            if response.status_code != 200:
-                raise Exception("agent api error", response.status_code, response.text)
-            for line in response.iter_lines():
-                # keepalive strings is empty
-                if line == "":
-                    continue
-                ev = determine_internal_response(line)
-                if isinstance(ev, StopStream):
-                    return
-                yield ev
+        try:
+            with httpx_client.stream(
+                method="POST",
+                timeout=_DEFAULT_CONSOLIDATION_STREAM_TIMEOUT,
+                url=self._endpoint(),
+            ) as response:
+                return self._process_response(response)
+        except Exception as err:
+            raise AgentAPIError(f"consolidation: {err}") from err
+
+    def _process_response(self, response: Response) -> Iterator[Event]:
+        if response.status_code != EXPECTED_OK_STAUS_CODE:
+            raise UnexpectedStreamStatusCodeError(f"cause: {response.text}")
+        for line in response.iter_lines():
+            # keepalive strings is empty
+            if line == "":
+                continue
+            ev = determine_internal_response(line)
+            if isinstance(ev, StopStream):
+                return
+            yield ev

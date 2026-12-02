@@ -24,7 +24,7 @@ class AttachUnknownContactError(Exception):
 
 
 class Sender(Protocol):
-    def send(self, chat_id: int, message: str): ...
+    def send(self, chat_id: int, message: str) -> None: ...
 
 
 class SessionDefiner(Protocol):
@@ -52,7 +52,7 @@ class AttachService:
         contact_checker: ContactChecker,
         sender: Sender,
         logger: logging.Logger,
-    ):
+    ) -> None:
         self._session_definer = session_definer
         self._contact_checker = contact_checker
         self._sender = sender
@@ -70,7 +70,7 @@ class AttachService:
                 raise AttachUnknownContactError(f"can't attach unknown contact: {chat_id}")
         except ContactsGetError as err:
             raise AttachEnsureContactError(
-                f"contact checker error, can't ensure contact chat_id: {chat_id}. {err}"
+                f"contact checker error, can't ensure contact chat_id: {chat_id}. {err}",
             ) from err
 
         try:
@@ -85,7 +85,7 @@ class AttachService:
                 chat_id,
             )
             raise AttachIsSuperflousError(
-                f"Session attach is superfluous. Messages already received: {err}"
+                f"Session attach is superfluous. Messages already received: {err}",
             ) from err
 
         try:
@@ -98,7 +98,7 @@ class AttachService:
                 err,
             )
             raise AttachSendMessageError(
-                f"gateway has problem. message is not sended: {err}"
+                f"gateway has problem. message is not sended: {err}",
             ) from err
 
         self._logger.info("session %s attached to chat %s", session_id, chat_id)

@@ -57,7 +57,7 @@ class SendPhotoTool(TelegramFileTool):
     _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: TeleBot, chat_id: int):
+    def __init__(self, bot: TeleBot, chat_id: int) -> None:
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
@@ -69,7 +69,7 @@ class SendPhotoTool(TelegramFileTool):
                     "path": {
                         "type": "string",
                         "description": "absolute path to photo",
-                    }
+                    },
                 },
                 "required": ["path"],
             },
@@ -87,7 +87,7 @@ class SendFileTool(TelegramFileTool):
     _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: TeleBot, chat_id: int):
+    def __init__(self, bot: TeleBot, chat_id: int) -> None:
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
@@ -99,7 +99,7 @@ class SendFileTool(TelegramFileTool):
                     "path": {
                         "type": "string",
                         "description": "absolute path to file",
-                    }
+                    },
                 },
                 "required": ["path"],
             },
@@ -117,7 +117,7 @@ class SendVoiceTool(TelegramFileTool):
     _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: TeleBot, chat_id: int):
+    def __init__(self, bot: TeleBot, chat_id: int) -> None:
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
@@ -129,7 +129,7 @@ class SendVoiceTool(TelegramFileTool):
                     "path": {
                         "type": "string",
                         "description": "absolute path to .ogg, .mp3",
-                    }
+                    },
                 },
                 "required": ["path"],
             },

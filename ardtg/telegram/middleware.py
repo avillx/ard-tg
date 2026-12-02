@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Protocol, override
 
 from telebot.handler_backends import BaseMiddleware, CancelUpdate
@@ -15,24 +17,29 @@ if TYPE_CHECKING:
 
 
 class ContactSink(Protocol):
-    def add_contact(self, chat_id: int, name: str): ...
+    def add_contact(self, chat_id: int, name: str) -> None: ...
 
 
 class LoggingMiddleware(BaseMiddleware):
     _log: logging.Logger
 
-    def __init__(self, logger: logging.Logger):
+    def __init__(self, logger: logging.Logger) -> None:
         super().__init__()
         self._log = logger.getChild("Telegram")
         self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
 
     @override
-    def pre_process(self, message: telebot_types.Message, data):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
+    def pre_process(self, message: telebot_types.Message, data) -> None:  # noqa: ANN001
         chat_id = _extract_chat_id(message)
         self._log.info("update in chat: %s", chat_id)
 
     @override
-    def post_process(self, message: telebot_types.Message, data, exception: Exception | None):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
+    def post_process(
+        self,
+        message: telebot_types.Message,
+        data,  # noqa: ANN001
+        exception: Exception | None,
+    ) -> None:
         if exception:
             chat_id = _extract_chat_id(message)
             self._log.error("in chat: %s, cause %s", chat_id, exception)
@@ -42,14 +49,14 @@ class UserWhitelistMiddleware(BaseMiddleware):
     _allowed_chats: list[int]
     _log: logging.Logger
 
-    def __init__(self, allowed_chats: list[int], logger: logging.Logger):
+    def __init__(self, allowed_chats: list[int], logger: logging.Logger) -> None:
         super().__init__()
         self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
         self._allowed_chats = allowed_chats
         self._log = logger.getChild("Telegram.UserWhiteList")
 
     @override
-    def pre_process(self, message: telebot_types.Message, data):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
+    def pre_process(self, message: telebot_types.Message, data) -> Any:  # noqa: ANN001, F821  # ty: ignore[unresolved-reference]
 
         chat_id = _extract_chat_id(message)
         if chat_id not in self._allowed_chats:
@@ -58,7 +65,12 @@ class UserWhitelistMiddleware(BaseMiddleware):
         return None
 
     @override
-    def post_process(self, message: telebot_types.Message, data, exception: Exception | None):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
+    def post_process(
+        self,
+        message: telebot_types.Message,
+        data,  # noqa: ANN001
+        exception: Exception | None,
+    ) -> None:
         pass
 
 
@@ -66,14 +78,14 @@ class UserContactKeeper(BaseMiddleware):
     _contact_sink: ContactSink
     _logger: logging.Logger
 
-    def __init__(self, contact_sink: ContactSink, logger: logging.Logger):
+    def __init__(self, contact_sink: ContactSink, logger: logging.Logger) -> None:
         super().__init__()
         self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
         self._contact_sink = contact_sink
         self._logger = logger.getChild("Telegram.ContactMiddleware")
 
     @override
-    def pre_process(self, message: telebot_types.Message, data):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
+    def pre_process(self, message: telebot_types.Message, data) -> None:  # noqa: ANN001
         chat_id = _extract_chat_id(message)
 
         name = "unknown"
@@ -92,7 +104,12 @@ class UserContactKeeper(BaseMiddleware):
             return
 
     @override
-    def post_process(self, message: telebot_types.Message, data, exception: Exception | None):  # pyright: ignore[reportMissingParameterType,reportUnknownParameterType]
+    def post_process(
+        self,
+        message: telebot_types.Message,
+        data,  # noqa: ANN001
+        exception: Exception | None,
+    ) -> None:
         pass
 
 

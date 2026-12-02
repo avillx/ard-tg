@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.mcp import list_mcp_servers
+from ardtg.domain.error import AgentAPIError
 from ardtg.domain.mcp import MCPList
 
 if TYPE_CHECKING:
@@ -19,13 +20,15 @@ class AgentAPIMCPListAdapter(MCPList):
     @override
     def _load_mcp_list(self) -> list[str]:
         """Return the MCP servers known to the agent."""
-        mcp_servers = list_mcp_servers.sync(client=self._agent_client)
+
+        try:
+            mcp_servers = list_mcp_servers.sync(
+                client=self._agent_client,
+            )
+        except Exception as err:
+            raise AgentAPIError(f"mcp: {err}") from err
 
         if mcp_servers is None:
             return []
 
-        result: list[str] = []
-        for mcp_id in mcp_servers.additional_properties:
-            result.append(mcp_id)
-
-        return result
+        return list(mcp_servers.additional_properties)

@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Protocol
 
 from ardtg.domain.chat import CompletionEvent, ErrorEvent, Event
+from ardtg.domain.error import GatewayError
 
 if TYPE_CHECKING:
     import logging
@@ -10,6 +11,10 @@ if TYPE_CHECKING:
 
 
 class ConsolidationHandlerError(Exception):
+    pass
+
+
+class ConsolidationUnexpectedEventError(Exception):
     pass
 
 
@@ -27,11 +32,11 @@ class ConsolidationAlreadyRunningError(Exception):
 
 class ConsolidationEventHandler(ABC):
     @abstractmethod
-    def process_completion(self, event: CompletionEvent):
+    def process_completion(self, event: CompletionEvent) -> None:
         pass
 
     @abstractmethod
-    def process_error(self, err: ErrorEvent):
+    def process_error(self, err: ErrorEvent) -> None:
         pass
 
 
@@ -47,15 +52,15 @@ class ConsolidatorStatus:
 
     _consolidator: Consolidator | None
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._consolidator = None
 
     def is_running(self) -> bool:
         if self._consolidator is None:
-            raise Exception("can't check consolidation status, consolidator is not provided")
+            raise GatewayError("can't check consolidation status, consolidator is not provided")
         return self._consolidator.is_consolidation_running()
 
-    def set_consolidator(self, consolidator: Consolidator):
+    def set_consolidator(self, consolidator: Consolidator) -> None:
         self._consolidator = consolidator
 
 
@@ -82,7 +87,7 @@ class Consolidator(ABC):
     def _run_consolidation(self) -> Iterator[Event]:
         pass
 
-    def consolidate(self, handler: ConsolidationEventHandler):
+    def consolidate(self, handler: ConsolidationEventHandler) -> None:
         """Runs a memeory consolidation for agent
 
         Raise:
@@ -95,7 +100,7 @@ class Consolidator(ABC):
 
         with self._is_running_mutex:
             if self._is_running:
-                raise ConsolidationAlreadyRunningError()
+                raise ConsolidationAlreadyRunningError
             self._is_running = True
 
         try:
@@ -104,24 +109,24 @@ class Consolidator(ABC):
             with self._is_running_mutex:
                 self._is_running = False
 
-    def _mutex_unsafe_consolidation(self, handler: ConsolidationEventHandler):
+    def _mutex_unsafe_consolidation(self, handler: ConsolidationEventHandler) -> None:
         if self._chat_status.is_chat_running():
-            raise ConsolidationRunningChatError()
+            raise ConsolidationRunningChatError
 
         try:
             stream = self._run_consolidation()
         except Exception as err:
             self._logger.error("consolidation event stream failed: %s", err)
-            raise ConsolidationStreamError() from err
+            raise ConsolidationStreamError from err
 
         for ev in stream:
             try:
                 self._process_event(handler, ev)
             except Exception as err:
                 self._logger.error("consolidation event processing failed: %s", err)
-                raise ConsolidationHandlerError() from err
+                raise ConsolidationHandlerError from err
 
-    def _process_event(self, handler: ConsolidationEventHandler, event: Event):
+    def _process_event(self, handler: ConsolidationEventHandler, event: Event) -> None:
         match event:
             case CompletionEvent():
                 handler.process_completion(event)
@@ -130,4 +135,4 @@ class Consolidator(ABC):
                 handler.process_error(event)
 
             case _:
-                raise Exception(f"unexpected event: {type(event)}")
+                raise ConsolidationUnexpectedEventError(f"unexpected event: {type(event)}")

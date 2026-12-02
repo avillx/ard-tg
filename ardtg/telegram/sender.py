@@ -12,7 +12,7 @@ class TelegramMessangeSenderBot:
     def __init__(self, bot: telebot.TeleBot) -> None:
         self._bot = bot
 
-    def send(self, chat_id: int, message: str):
+    def send(self, chat_id: int, message: str) -> None:
         _ = self._bot.send_message(
             chat_id=chat_id,
             text=escape_markdown(message),

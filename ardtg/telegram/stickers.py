@@ -19,7 +19,7 @@ class SendStickerTool(Tool):
         bot: telebot.TeleBot,
         chat_id: int,
         sticker_pack: dict[str, str],
-    ):
+    ) -> None:
         self._bot = bot
         self._chat_id = chat_id
         self._sticker_pack = sticker_pack
@@ -33,7 +33,7 @@ class SendStickerTool(Tool):
                         "type": "string",
                         "description": "sticker choosed by this emoji, only one emoji from enum",
                         "enum": list(self._sticker_pack.keys()),
-                    }
+                    },
                 },
                 "required": ["emoji"],
             },
@@ -67,7 +67,7 @@ class StickerToolsFactory:
         self,
         sticker_pack_name: str | None,
         logger: logging.Logger,
-    ):
+    ) -> None:
         self._sticker_packs = {}
         self._logger = logger.getChild("Telegram.StickerCache")
         self._sticker_pack_name = sticker_pack_name
@@ -82,7 +82,7 @@ class StickerToolsFactory:
                 bot=bot,
                 chat_id=chat_id,
                 sticker_pack=pack,
-            )
+            ),
         ]
 
     def _resolve_pack(self, bot: telebot.TeleBot) -> dict[str, str] | None:

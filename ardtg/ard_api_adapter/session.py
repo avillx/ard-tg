@@ -7,6 +7,7 @@ from ardtg.ard_api.models import (
     Error,
     ValidationError,
 )
+from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
 from ardtg.domain.profile import DEFAULT_PROFILE, ProfileName
 
 if TYPE_CHECKING:
@@ -29,20 +30,24 @@ class AgentAPINewSessionAdapter:
             instruction=instruction,
         )
 
-        resp = create_session.sync(
-            client=self._agent_client,
-            body=create_session_request,
-        )
+        try:
+            resp = create_session.sync(
+                client=self._agent_client,
+                body=create_session_request,
+            )
+
+        except Exception as err:
+            raise AgentAPIError(f"session: {err}") from err
 
         match resp:
             case None:
-                raise Exception("agent return no session")
+                raise AgentEmptyResponseError("agent return no session")
 
             case ValidationError():
-                raise Exception(f"problem with session: {resp.problems}")
+                raise AgentAPIError(f"session: {resp.problems}")
 
             case Error():
-                raise Exception(f"problem with session: {resp.message}")
+                raise AgentAPIError(f"session: {resp.message}")
 
             case CreateSessionResponse200():
                 return resp.id

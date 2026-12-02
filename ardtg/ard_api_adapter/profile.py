@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, override
 
 from ardtg.ard_api.api.profiles import list_profiles
 from ardtg.ard_api.types import Unset
+from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
 from ardtg.domain.profile import Profile, ProfileRepo
 
 if TYPE_CHECKING:
@@ -26,12 +27,15 @@ class AgentAPIProfileAdapter(ProfileRepo):
     @override
     def load_profiles(self) -> list[Profile]:
 
-        resp = list_profiles.sync(
-            client=self._agent_client,
-        )
+        try:
+            resp = list_profiles.sync(
+                client=self._agent_client,
+            )
+        except Exception as err:
+            raise AgentAPIError(f"profiles: {err}") from err
 
         if resp is None:
-            raise Exception("agent respond nothing")
+            raise AgentEmptyResponseError("agent respond nothing")
 
         return [
             model_to_profile(profile_name, profile)

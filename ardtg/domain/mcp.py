@@ -25,7 +25,7 @@ class MCPList(ABC):
             mcps = self._load_mcp_list()
         except Exception as err:
             self._logger.error("mcp list not recived: %s", err)
-            raise MCPError() from err
+            raise MCPError("mcp list not recieved") from err
 
         self._logger.info("mcp list recived")
 

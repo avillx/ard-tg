@@ -1,9 +1,9 @@
 import threading
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
-from attr import dataclass
-
+from ardtg.domain.error import AgentAPIError
 from ardtg.domain.session import NO_SESSION
 
 if TYPE_CHECKING:
@@ -58,7 +58,7 @@ class Tool(ABC):
     _desctiption: str
     _schema: ToolSchema
 
-    def __init__(self, name: str, description: str, schema: ToolSchema):
+    def __init__(self, name: str, description: str, schema: ToolSchema) -> None:
         self._name = name
         self._desctiption = description
         self._schema = schema
@@ -145,36 +145,28 @@ class ToolResultEvent(Event):
 
 class EventHandler(ABC):
     @abstractmethod
-    def process_loop_exit(self, event: LoopExitEvent):
-        pass
+    def process_loop_exit(self, event: LoopExitEvent) -> None: ...
 
     @abstractmethod
-    def process_compaction(self, event: CompactionEvent):
-        pass
+    def process_compaction(self, event: CompactionEvent) -> None: ...
 
     @abstractmethod
-    def process_completion(self, event: CompletionEvent):
-        pass
+    def process_completion(self, event: CompletionEvent) -> None: ...
 
     @abstractmethod
-    def process_completion_mistake(self, event: CompletionMistakeEvent):
-        pass
+    def process_completion_mistake(self, event: CompletionMistakeEvent) -> None: ...
 
     @abstractmethod
-    def process_tool_error(self, event: ToolErrorEvent):
-        pass
+    def process_tool_error(self, event: ToolErrorEvent) -> None: ...
 
     @abstractmethod
-    def process_tool_result(self, event: ToolResultEvent):
-        pass
+    def process_tool_result(self, event: ToolResultEvent) -> None: ...
 
     @abstractmethod
-    def process_error(self, err: ErrorEvent):
-        pass
+    def process_error(self, err: ErrorEvent) -> None: ...
 
     @abstractmethod
-    def process_provided_toolcall(self, event: ProvidedToolCallEvent):
-        pass
+    def process_provided_toolcall(self, event: ProvidedToolCallEvent) -> None: ...
 
 
 class SessionStatement(Protocol):
@@ -200,7 +192,7 @@ class Chat(ABC):
         interruptor: Interruptor,
         consolidation_status: ConsolidationStatus,
         logger: logging.Logger,
-    ):
+    ) -> None:
         self._logger = logger.getChild("Chat")
         self._session_statement = session_statement
         self._interruptor = interruptor
@@ -211,7 +203,7 @@ class Chat(ABC):
         with self._running_session_mutex:
             return self._running_session is not NO_SESSION
 
-    def interrupt_chat(self):
+    def interrupt_chat(self) -> None:
         """Interrupt running chat.
 
         Raises:
@@ -220,11 +212,11 @@ class Chat(ABC):
         """
         with self._running_session_mutex:
             if self._running_session == NO_SESSION:
-                raise ChatSuperflousInterruptError()
+                raise ChatSuperflousInterruptError
             self._interrupt_chat(self._running_session)
             self._logger.info("interrupt running chat. session_id %s", self._running_session)
 
-    def _interrupt_chat(self, session_id: SessionID):
+    def _interrupt_chat(self, session_id: SessionID) -> None:
         try:
             self._interruptor.interrupt(session_id)
         except Exception as err:
@@ -235,7 +227,7 @@ class Chat(ABC):
         request: ContentPart,
         event_handler: EventHandler,
         provided_tools: list[Tool],
-    ):
+    ) -> None:
         """Run the agentic loop with the provided tools _DEFAULT_CHAT_STREAM_TIMEOUT
         All events are processed through the introduced event handler
 
@@ -244,13 +236,14 @@ class Chat(ABC):
             ChatGetSessionError: when can't get session error
             StreamError: when can't produce stream
             HandlerError: when handler failed event handling
-            ChatCantInterruptOnHandlerProblemError: when recieve handler error and can't interrupt the chat
+            ChatCantInterruptOnHandlerProblemError: when recieve handler error and can't interrupt
+              the chat
 
         Returns:
             None
         """
         if self._consolidation_status.is_running():
-            raise ChatRunningConsolidationError()
+            raise ChatRunningConsolidationError
 
         with self._running_session_mutex:
             session_id = self._get_session()
@@ -305,7 +298,7 @@ class Chat(ABC):
         event_handler: EventHandler,
         session_id: SessionID,
         event_stream: Iterator[Event],
-    ):
+    ) -> None:
         for ev in event_stream:
             try:
                 self._handle_event_with_error_wrap(event_handler, ev)
@@ -314,21 +307,21 @@ class Chat(ABC):
                 self._interrupt_on_handler_error(session_id, err)
                 raise
 
-    def _interrupt_on_handler_error(self, session_id: SessionID, handler_err: HandlerError):
+    def _interrupt_on_handler_error(self, session_id: SessionID, handler_err: HandlerError) -> None:
         try:
             self._interrupt_chat(session_id)
         except ChatInterruptionError as interrupt_err:
             raise ChatCantInterruptOnHandlerProblemError(
-                f"handler failed and chat could not be interrupted: {interrupt_err}. {handler_err}"
+                f"handler failed and chat could not be interrupted: {interrupt_err}. {handler_err}",
             ) from interrupt_err
 
-    def _handle_event_with_error_wrap(self, handler: EventHandler, event: Event):
+    def _handle_event_with_error_wrap(self, handler: EventHandler, event: Event) -> None:
         try:
             self._handle_event(handler, event)
         except Exception as err:
             raise HandlerError(f"event handling failed: {err}") from err
 
-    def _handle_event(self, handler: EventHandler, event: Event):
+    def _handle_event(self, handler: EventHandler, event: Event) -> None:
         match event:
             case ProvidedToolCallEvent():
                 handler.process_provided_toolcall(event)
@@ -355,4 +348,4 @@ class Chat(ABC):
                 handler.process_error(event)
 
             case _:
-                raise Exception(f"unexpected event: {type(event)}")
+                raise AgentAPIError(f"unexpected chat event: {type(event)}")

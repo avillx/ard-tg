@@ -12,7 +12,7 @@ class StorageError(Exception):
 
 class Storage(ABC):
     @abstractmethod
-    def save(self, file_path: str, data: bytes):
+    def save(self, file_path: str, data: bytes) -> None:
         pass
 
     @abstractmethod
@@ -34,7 +34,7 @@ class FileStorage(Storage):
         self._logger = logger.getChild("FileStorage")
 
     @override
-    def save(self, file_path: str, data: bytes):
+    def save(self, file_path: str, data: bytes) -> None:
         try:
             path = Path(self._storage_path) / file_path
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -42,7 +42,7 @@ class FileStorage(Storage):
                 _ = f.write(data)
 
         except Exception as err:
-            raise StorageError() from err
+            raise StorageError from err
 
         self._logger.info("saved %s", path)
 
@@ -54,7 +54,7 @@ class FileStorage(Storage):
                 data = f.read()
 
         except Exception as err:
-            raise StorageError() from err
+            raise StorageError from err
 
         self._logger.info("readed %s", path)
         return data

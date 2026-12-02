@@ -48,7 +48,7 @@ class GeneralMessageHandler(MessageHandler):
         storage: Storage,
         tool_executor: ToolExecutor,
         logger: logging.Logger,
-    ):
+    ) -> None:
         self._chat = chat
         self._tool_factories = tool_factories
         self._tool_executor = tool_executor
@@ -130,7 +130,7 @@ class GeneralMessageHandler(MessageHandler):
         typing_action: TypingAction,
         bot: telebot.TeleBot,
         message: telebot_types.Message,
-    ):
+    ) -> None:
         provided_tools = self._produce_tools(
             chat_id=message.chat.id,
             bot=bot,
@@ -160,7 +160,9 @@ class GeneralMessageHandler(MessageHandler):
         )
 
     def _resolve_attachments(
-        self, bot: telebot.TeleBot, message: telebot_types.Message
+        self,
+        bot: telebot.TeleBot,
+        message: telebot_types.Message,
     ) -> list[str]:
         atts = extract_attachments(
             bot=bot,

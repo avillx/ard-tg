@@ -32,12 +32,12 @@ class TelegramConsolidationEventHandler(ConsolidationEventHandler):
         self._rich_message = rich_message
 
     @override
-    def process_completion(self, event: CompletionEvent):
+    def process_completion(self, event: CompletionEvent) -> None:
         if event.completion != "":
             self._rich_message.extend_draft(event.completion)
 
     @override
-    def process_error(self, err: ErrorEvent):
+    def process_error(self, err: ErrorEvent) -> None:
         self._rich_message.extend_draft(f"⚠️ Consolidator error: {err.cause}")
 
 
@@ -50,7 +50,7 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
     _consolidator: Consolidator
     _logger: logging.Logger
 
-    def __init__(self, consolidator: Consolidator, logger: logging.Logger):
+    def __init__(self, consolidator: Consolidator, logger: logging.Logger) -> None:
         self._consolidator = consolidator
         self._logger = logger.getChild("Telegram.ConsolidationHandler")
 
@@ -75,7 +75,7 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
         with TypingAction(bot, message.chat.id, self._logger) as typing_action:
             try:
                 self._consolidator.consolidate(
-                    TelegramConsolidationEventHandler(rich_message=rich_message)
+                    TelegramConsolidationEventHandler(rich_message=rich_message),
                 )
 
             except ConsolidationHandlerError:
@@ -83,12 +83,12 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
                 raise
             except ConsolidationStreamError:
                 rich_message.send_final_message(
-                    "⚠️ Consolidation can't be started. Agent unreachible"
+                    "⚠️ Consolidation can't be started. Agent unreachible",
                 )
                 raise
             except ConsolidationRunningChatError:
                 rich_message.send_final_message(
-                    "⚠️ Consolidation can't be started when agent chat is running"
+                    "⚠️ Consolidation can't be started when agent chat is running",
                 )
             except ConsolidationAlreadyRunningError:
                 rich_message.send_final_message("⚠️ Consolidation already is running")

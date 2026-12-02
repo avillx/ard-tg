@@ -1,5 +1,6 @@
 import hmac
 import json
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, override
 
 import telebot
@@ -31,19 +32,26 @@ if TYPE_CHECKING:
     from ardtg.domain.session import SessionID
 
 
+class ValidationError(Exception):
+    problem: str
+
+    def __init__(self, problem: str) -> None:
+        self.problem = f"validation failed: {problem}"
+
+
 class WebhookHandler(EndpointHandler):
     """Serve the `/bot` endpoint that receives Telegram bot requests."""
 
     _bot: telebot.TeleBot
     _secret_token: str
 
-    def __init__(self, bot: telebot.TeleBot, webhook_url: str, secret_token: str):
+    def __init__(self, bot: telebot.TeleBot, secret_token: str) -> None:
         super().__init__()
         self._bot = bot
         self._secret_token = secret_token
 
     @override
-    def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
+    def handle(self, headers: Message[str, str], body: bytes) -> Response:
 
         # virefy header token
         if not hmac.compare_digest(
@@ -52,17 +60,13 @@ class WebhookHandler(EndpointHandler):
         ):
             return Response(HTTP_STATUS_FORBIDDEN)
 
-        try:
-            json_dictionary = json.loads(body)  # pyright: ignore[reportAny]
-            update = telebot_types.Update.de_json(json_dictionary)  # pyright: ignore[reportAny]
-            if update is None:
-                raise Exception("telegram send empty update")
-
-            self._bot.process_new_updates([update])
-            return Response(HTTP_STATUS_OK)
-
-        except Exception:  # noqa: BLE001 - any failure must answer 500
+        json_dictionary = json.loads(body)  # pyright: ignore[reportAny]
+        update = telebot_types.Update.de_json(json_dictionary)  # pyright: ignore[reportAny]
+        if update is None:
             return Response(HTTP_STATUS_INTERNAL_ERROR)
+
+        self._bot.process_new_updates([update])
+        return Response(HTTP_STATUS_OK)
 
 
 class Attacher(Protocol):
@@ -73,6 +77,51 @@ class Attacher(Protocol):
         message: str,
         await_time: float,
     ) -> None: ...
+
+
+@dataclass
+class AttachRequest:
+    session_id: str
+    chat_id: int
+    message: str
+    await_time: float
+
+    @staticmethod
+    def from_dict(data: dict[str, str]) -> AttachRequest:
+
+        session_id = data.get("session_id")
+        chat_id_raw = data.get("chat_id")
+        message = data.get("message")
+        await_time_raw = data.get("await_time")
+
+        if not isinstance(session_id, str) or session_id is None or session_id == "":
+            raise ValidationError("session_id required")
+
+        if not isinstance(message, str) or message is None:
+            raise ValidationError("message required")
+
+        if await_time_raw is None:
+            raise ValidationError("await_time required")
+
+        if chat_id_raw is None:
+            raise ValidationError("chat_id required")
+
+        try:
+            chat_id = int(chat_id_raw)
+        except ValueError as err:
+            raise ValidationError("chat_id field is not int") from err
+
+        try:
+            await_time = float(await_time_raw)
+        except ValueError as err:
+            raise ValidationError("await_time field is not float") from err
+
+        return AttachRequest(
+            chat_id=chat_id,
+            await_time=await_time,
+            message=message,
+            session_id=session_id,
+        )
 
 
 class AttachSessionHandler(EndpointHandler):
@@ -86,43 +135,32 @@ class AttachSessionHandler(EndpointHandler):
     _attacher: Attacher
     _logger: logging.Logger
 
-    def __init__(self, attacher: Attacher, logger: logging.Logger):
+    def __init__(self, attacher: Attacher, logger: logging.Logger) -> None:
         self._logger = logger.getChild("AttachEndpoint")
         self._attacher = attacher
 
     @override
-    def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
+    def handle(self, headers: Message[str, str], body: bytes) -> Response:  # noqa: PLR0911
 
         try:
             request: dict[str, Any] = json.loads(body)  # pyright: ignore[reportExplicitAny, reportAny]
         except Exception:  # noqa: BLE001 - any parse failure means bad request
             return Response(HTTP_STATUS_BAD_REQUEST)
 
-        # get values
-        session_id = request.get("session_id")
-        chat_id = request.get("chat_id")
-        message = request.get("message")
-        await_time = request.get("await_time")
-
-        # validate values
-        if not isinstance(session_id, str) or not session_id or session_id == "":
-            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad session_id field")
-
-        if not isinstance(chat_id, int) or not chat_id:
-            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad chat_id field")
-
-        if not isinstance(message, str) or not message:
-            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad message field")
-
-        if not isinstance(await_time, int) or not await_time:
-            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "bad await time field")
+        try:
+            req = AttachRequest.from_dict(request)
+        except ValidationError as err:
+            return ErrorResponse(
+                HTTP_STATUS_BAD_REQUEST,
+                f"Bad request: {err.problem}",
+            )
 
         try:
             self._attacher.attach(
-                chat_id=chat_id,
-                session_id=session_id,
-                message=message,
-                await_time=float(await_time),
+                chat_id=req.chat_id,
+                session_id=req.session_id,
+                message=req.message,
+                await_time=float(req.await_time),
             )
 
         except AttachUnknownContactError as err:
@@ -138,11 +176,14 @@ class AttachSessionHandler(EndpointHandler):
         except AttachIsSuperflousError:
             return ErrorResponse(
                 HTTP_STATUS_BAD_REQUEST,
-                f"user {chat_id} already recive your messages",
+                f"user {req.chat_id} already recive your messages",
             )
         except AttachSendMessageError as err:
             self._logger.error(
-                "can't attach session: %s. for chat_id: %s. cause: %s", session_id, chat_id, err
+                "can't attach session: %s. for chat_id: %s. cause: %s",
+                req.session_id,
+                req.chat_id,
+                err,
             )
             return Response(HTTP_STATUS_INTERNAL_ERROR)
 
@@ -164,13 +205,13 @@ class ContactsHandler(EndpointHandler):
     _contact_storage: ContactStorage
     _logger: logging.Logger
 
-    def __init__(self, contact_storage: ContactStorage, logger: logging.Logger):
+    def __init__(self, contact_storage: ContactStorage, logger: logging.Logger) -> None:
         super().__init__()
         self._contact_storage = contact_storage
         self._logger = logger
 
     @override
-    def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
+    def handle(self, headers: Message[str, str], body: bytes) -> Response:
         try:
             contacts = self._contact_storage.get_contacts()
             return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
@@ -188,5 +229,5 @@ class HealthHandler(EndpointHandler):
     """
 
     @override
-    def handle(self, headers: "Message[str, str]", body: bytes) -> Response:  # noqa
+    def handle(self, headers: Message[str, str], body: bytes) -> Response:
         return Response(HTTP_STATUS_OK)

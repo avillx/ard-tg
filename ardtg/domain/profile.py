@@ -30,7 +30,7 @@ class ProfileRepo(ABC):
         pass
 
 
-def _built_default_profile():
+def _built_default_profile() -> Profile:
     return Profile(
         name=DEFAULT_PROFILE,
         description="default profile",
@@ -56,11 +56,11 @@ class ProfileService:
             profiles.append(_built_default_profile())
         except Exception as err:
             self._logger.error("can't load profile. cause: %s", err)
-            raise ListProfileError() from err
+            raise ListProfileError from err
 
         return profiles
 
-    def set_profile(self, profile_name: ProfileName | DEFAULT_PROFILE):
+    def set_profile(self, profile_name: ProfileName | DEFAULT_PROFILE) -> None:
         # selected default profile, thats ok, no need to validate
         if profile_name == DEFAULT_PROFILE:
             self._selected_profile = DEFAULT_PROFILE

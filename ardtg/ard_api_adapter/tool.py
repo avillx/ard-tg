@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, override
 from ardtg.ard_api.api.tool_results import resolve_tool_call
 from ardtg.ard_api.models import Error, ToolResultPayload
 from ardtg.ard_api_adapter.chat import prepare_content_part
+from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
 from ardtg.domain.tool import ToolExecutor
 
 if TYPE_CHECKING:
@@ -28,14 +29,17 @@ class AgentAPIToolExecutorAdapter(ToolExecutor):
 
         cp = prepare_content_part(res.content)
 
-        response = resolve_tool_call.sync(
-            id=res.result_id,
-            body=ToolResultPayload(result=cp),
-            client=self._client,
-        )
+        try:
+            response = resolve_tool_call.sync(
+                id=res.result_id,
+                body=ToolResultPayload(result=cp),
+                client=self._client,
+            )
+        except Exception as err:
+            raise AgentAPIError(f"tool execution: {err}") from err
 
         if isinstance(response, Error):
-            raise Exception(response.message)
+            raise AgentAPIError(f"{response.message}")
 
         if response is None:
-            raise Exception(f"unexpected agent response: result_id: {res.result_id}")
+            raise AgentEmptyResponseError(f"unexpected agent response: result_id: {res.result_id}")

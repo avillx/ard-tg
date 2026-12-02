@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 
 
 class AppStatusNotifier(Protocol):
-    def notify_about_up(self): ...
-    def notify_about_down(self): ...
+    def notify_about_up(self) -> None: ...
+    def notify_about_down(self) -> None: ...
 
 
 class PlaceholderNotifier:
@@ -49,8 +49,9 @@ class BotApp:
     _telegram_service: TelegramService
     _webhook_url: str | None
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
+        *,
         attacher: Attacher,
         contact_storage: ContactStorage,
         telegram_service: TelegramService,
@@ -75,15 +76,15 @@ class BotApp:
             self._secret_webhook_token = secrets.token_hex(32)
             self._http_server.post(
                 webhook_path,
-                WebhookHandler(bot, webhook_url + webhook_path, self._secret_webhook_token),
+                WebhookHandler(bot, self._secret_webhook_token),
             )
 
-    def run(self):
+    def run(self) -> None:
         self._telegram_service.run()
 
         notified: bool = False
 
-        def notify_about_down():
+        def notify_about_down() -> None:
             nonlocal notified
             if notified:
                 return
@@ -91,7 +92,7 @@ class BotApp:
             self._notifier.notify_about_down()
 
         ## Calls when server is take sigterm
-        def _on_terminate(_signum: int, _frame: types.FrameType | None):
+        def _on_terminate(_signum: int, _frame: types.FrameType | None) -> None:
             self._logger.info("got SIGTERM, shutting down")
             notify_about_down()
             raise SystemExit(0)
@@ -118,7 +119,7 @@ class BotApp:
             else:
                 self._logger.info("run with polling")
 
-                def polling():
+                def polling() -> None:
                     self._bot.infinity_polling(none_stop=True)
 
                 threading.Thread(target=polling, daemon=True).start()

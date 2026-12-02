@@ -26,7 +26,7 @@ class ContactsSaveError(Exception):
 class ContactRepo(Protocol):
     def load_contacts(self) -> list[Contact]: ...
 
-    def save_contacts(self, contacts: list[Contact]): ...
+    def save_contacts(self, contacts: list[Contact]) -> None: ...
 
 
 class ContactService:
@@ -36,7 +36,7 @@ class ContactService:
         self,
         repo: ContactRepo,
         logger: logging.Logger,
-    ):
+    ) -> None:
 
         self._repo = repo
         self._logger: logging.Logger = logger.getChild("Contacts")
@@ -53,7 +53,7 @@ class ContactService:
         contacts = self.get_contacts()
         return _is_contact_is_list(chat_id, contacts)
 
-    def add_contact(self, chat_id: int, name: str):
+    def add_contact(self, chat_id: int, name: str) -> None:
         """Save contact to repo
 
         Raises:
@@ -64,13 +64,13 @@ class ContactService:
         contacts = self.get_contacts()
 
         if _is_contact_is_list(chat_id, contacts):
-            raise ContactAlreadyExistError()
+            raise ContactAlreadyExistError
 
         contacts.append(
             Contact(
                 chat_id=chat_id,
                 name=name,
-            )
+            ),
         )
 
         try:

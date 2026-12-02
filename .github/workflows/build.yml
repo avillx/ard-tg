@@ -22,8 +22,8 @@ jobs:
       - name: Ruff
         run: ruff check .
 
-      - name: Basedpyright
-        run: basedpyright
+      - name: ty
+        run: ty check .
 
   build:
     runs-on: ubuntu-latest

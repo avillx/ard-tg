@@ -27,7 +27,7 @@ _COMMAND = "profile"
 
 
 class ProfileSetter(Protocol):
-    def set_profile(self, profile_name: ProfileName): ...
+    def set_profile(self, profile_name: ProfileName) -> None: ...
 
 
 class ProfileList(Protocol):
@@ -37,7 +37,7 @@ class ProfileList(Protocol):
 class ShowProfileHandler(MessageHandler, CommandPrompter):
     _profile_list: ProfileList
 
-    def __init__(self, profile_list: ProfileList):
+    def __init__(self, profile_list: ProfileList) -> None:
         self._profile_list = profile_list
 
     @override
@@ -53,9 +53,9 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
 
         try:
             profiles = self._profile_list.all_profiles()
-        except ListProfileError as err:
+        except ListProfileError:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get profiles")
-            raise err
+            raise
 
         rich_message = InputRichMessage(markdown=self._built_message(profiles))
 
@@ -77,15 +77,9 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
 
     def _built_markup(self, profiles: list[Profile]) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
-            row_width=1, inline_keyboard=[[profile_to_button(profile) for profile in profiles]]
+            row_width=1,
+            inline_keyboard=[[profile_to_button(profile) for profile in profiles]],
         )
-
-
-def is_profile_callback(call: CallbackQuery):
-    if not isinstance(call.data, str):
-        return None
-
-    return call.data.startswith(BUTTON_PREFIX)
 
 
 class SetProfileHandler(CallBackQueryHandler):
@@ -99,11 +93,18 @@ class SetProfileHandler(CallBackQueryHandler):
     def __init__(
         self,
         profile_setter: ProfileSetter,
-    ):
+    ) -> None:
         self._profile_setter = profile_setter
 
     @override
     def register_on(self, bot: telebot.TeleBot) -> None:
+
+        def is_profile_callback(call: CallbackQuery) -> bool:
+            if not isinstance(call.data, str):
+                return False
+
+            return call.data.startswith(BUTTON_PREFIX)
+
         bot.register_callback_query_handler(
             callback=self.handle,
             func=is_profile_callback,
@@ -113,7 +114,7 @@ class SetProfileHandler(CallBackQueryHandler):
     @override
     def handle(self, call: CallbackQuery, bot: telebot.TeleBot) -> None:
         if not isinstance(call.data, str):
-            raise ValueError("expected string in callbackdata")
+            raise TypeError("expected string in callbackdata")
 
         choice = call.data.split(":", 1)[1]
 
@@ -121,13 +122,15 @@ class SetProfileHandler(CallBackQueryHandler):
             self._profile_setter.set_profile(choice)
         except ListProfileError:
             _ = bot.answer_callback_query(
-                callback_query_id=call.id, text="⚠️ Gateway error: can't get profile list"
+                callback_query_id=call.id,
+                text="⚠️ Gateway error: can't get profile list",
             )
-        except ProfileNotExistError as err:
+        except ProfileNotExistError:
             _ = bot.answer_callback_query(
-                callback_query_id=call.id, text=f"⚠️ Profile is not exist: {choice}"
+                callback_query_id=call.id,
+                text=f"⚠️ Profile is not exist: {choice}",
             )
-            raise err
+            raise
         else:
             _ = bot.answer_callback_query(
                 callback_query_id=call.id,

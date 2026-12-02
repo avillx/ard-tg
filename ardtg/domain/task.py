@@ -29,15 +29,14 @@ class TasksListService(ABC):
         self._logger = logger.getChild("TasksList")
 
     @abstractmethod
-    def _list(self) -> list[Task]:
-        pass
+    def _get_list(self) -> list[Task]: ...
 
-    def list(self) -> list[Task]:
+    def get_list(self) -> list[Task]:
         try:
-            task_list = self._list()
+            task_list = self._get_list()
         except Exception as err:
             self._logger.error("cant get list of tasks. cause: %s", err)
-            raise TaskError() from err
+            raise TaskError("task list not recieved") from err
 
         self._logger.info("list recieved")
         return task_list

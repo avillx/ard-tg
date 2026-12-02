@@ -47,7 +47,7 @@ class TelegramEventHandler(EventHandler):
         self._tool_executor = tool_executor
 
     @override
-    def process_completion(self, event: CompletionEvent):
+    def process_completion(self, event: CompletionEvent) -> None:
         completion_text = f"\n\n{event.completion}"
 
         for call in event.tool_calls:
@@ -56,21 +56,21 @@ class TelegramEventHandler(EventHandler):
         self._rich_message.extend_draft(completion_text)
 
     @override
-    def process_completion_mistake(self, event: CompletionMistakeEvent):
+    def process_completion_mistake(self, event: CompletionMistakeEvent) -> None:
         warn = f"\n\n⚠️ agent make mistake: {fmt.escape_markdown(event.cause)}"
         self._rich_message.extend_draft(warn)
 
     @override
-    def process_compaction(self, event: CompactionEvent):
+    def process_compaction(self, event: CompactionEvent) -> None:
         self._rich_message.extend_draft("\n\n⚠️ session compacted")
 
     @override
-    def process_tool_error(self, event: ToolErrorEvent):
+    def process_tool_error(self, event: ToolErrorEvent) -> None:
         warn = f"\n\n⚠️ tool error: {fmt.escape_markdown(event.cause)}"
         self._rich_message.extend_draft(warn)
 
     @override
-    def process_loop_exit(self, event: LoopExitEvent):
+    def process_loop_exit(self, event: LoopExitEvent) -> None:
         self._typing.stop_typing()
 
         if isinstance(event.cause, str) and event.cause != "":
@@ -80,15 +80,15 @@ class TelegramEventHandler(EventHandler):
         self._rich_message.send_final_message()
 
     @override
-    def process_tool_result(self, event: ToolResultEvent):
+    def process_tool_result(self, event: ToolResultEvent) -> None:
         pass
 
     @override
-    def process_provided_toolcall(self, event: ProvidedToolCallEvent):
+    def process_provided_toolcall(self, event: ProvidedToolCallEvent) -> None:
         self._tool_executor.process_provided_toolcall(self._tools, event)
 
     @override
-    def process_error(self, err: ErrorEvent):
+    def process_error(self, err: ErrorEvent) -> None:
         msg = f"\n\n⚠️ agent error: {fmt.escape_markdown(err.cause)}"
         self._rich_message.extend_draft(msg)
 

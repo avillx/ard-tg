@@ -34,4 +34,4 @@ class Interruptor(ABC):
                 session_id,
                 err,
             )
-            raise InterruptError() from err
+            raise InterruptError(f"interruption failed: {err}") from err

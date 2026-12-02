@@ -11,10 +11,10 @@ apigen: ## Regenerate api bindings from openapi file "./agent-api.yml"
 
 
 .PHONY: lint
-lint: ## Format with ruff and lint with pyright
+lint: ## Format with ruff and lint with ty
 	@echo "=> Running format and lint"
 	@ruff format
-	@basedpyright
+	@ty check
 	@echo "=> Format and lints complete"
 
 

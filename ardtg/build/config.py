@@ -62,7 +62,7 @@ def _required_env(name: str, environ: Mapping[str, str]) -> str:
     return value
 
 
-def _validate_url(url: str):
+def _validate_url(url: str) -> None:
     try:
         parsed = urlparse.urlparse(url)
         _ = parsed.port  # raise ValueError on invalid port

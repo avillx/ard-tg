@@ -66,8 +66,9 @@ class SessionService:
     _additional_time: float
     _time: TimeProvider
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
+        *,
         profile_statement: ProfileStatement,
         life_time: float,
         instruction: str,
@@ -75,7 +76,7 @@ class SessionService:
         session_creator: SessionCreator,
         interruptor: Interruptor,
         time: TimeProvider | None = None,
-    ):
+    ) -> None:
         self._logger = logger.getChild("Sessions")
         self._session_creator = session_creator
         self._interruptor = interruptor
@@ -90,7 +91,7 @@ class SessionService:
         self._profile_name = profile_statement.get_selected_profile()
         self._profile_statement = profile_statement
 
-    def drop_session(self):
+    def drop_session(self) -> None:
         """Drop the current session and set it to None."""
         with self._mutex:
             if self._actual_session == NO_SESSION:
@@ -101,21 +102,21 @@ class SessionService:
             except Exception as err:
                 self._logger.error("can't interrupt session for drop session. cause: %s", err)
                 raise SessionDropError(
-                    f"session drop problem: can't interrupt session {err}"
+                    f"session drop problem: can't interrupt session {err}",
                 ) from err
 
             self._actual_session = NO_SESSION
             self._additional_time = 0.0
             self._life_time = 0.0
 
-    def set_session_id(self, session_id: SessionID, additional_time: float = 0.0):
+    def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None:
         """Set the session id as the actual session
 
         additional_time extends the time to live of the set session
         """
         with self._mutex:
             if session_id == self._actual_session and not self._is_session_expires():
-                raise SessionSuperfluousSetError()
+                raise SessionSuperfluousSetError
 
             self._additional_time = additional_time
             self._last_update = self._time.now()
@@ -154,7 +155,7 @@ class SessionService:
 
         except Exception as err:
             self._logger.error("new session not created. cause: %s", err)
-            raise SessionCreationError() from err
+            raise SessionCreationError from err
 
         self._logger.info("created new session with id: %s", self._actual_session)
         return session_id

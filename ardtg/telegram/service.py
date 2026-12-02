@@ -50,16 +50,16 @@ class TelegramService:
         self,
         handlers: list[BasicHandler],
         bot: telebot.TeleBot,
-    ):
+    ) -> None:
         self._handlers = handlers
         self._bot = bot
 
-    def run(self):
+    def run(self) -> None:
         """Register routes bot handlers."""
         self.register_command_prompt()
         self.register_handlers()
 
-    def register_command_prompt(self):
+    def register_command_prompt(self) -> None:
         """Register routes bot handlers."""
 
         command_prompts: list[telebot_types.BotCommand] = []
@@ -74,7 +74,7 @@ class TelegramService:
 
         _ = self._bot.set_my_commands(command_prompts)
 
-    def register_handlers(self):
+    def register_handlers(self) -> None:
         """Register routes bot handlers."""
         for handler in self._handlers:
             handler.register_on(self._bot)

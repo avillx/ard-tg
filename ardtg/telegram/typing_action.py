@@ -1,5 +1,5 @@
 import threading
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 if TYPE_CHECKING:
     import logging
@@ -21,7 +21,7 @@ class TypingAction:
         bot: telebot.TeleBot,
         chat_id: int,
         logger: logging.Logger,
-    ):
+    ) -> None:
 
         self._bot = bot
         self._chat_id = chat_id
@@ -33,7 +33,7 @@ class TypingAction:
         )
         self._logger = logger.getChild("Telegram.TypingAction")
 
-    def typing_loop(self):
+    def typing_loop(self) -> None:
         while not self._stop_typing_ev.is_set():
             try:
                 _ = self._bot.send_chat_action(chat_id=self._chat_id, action="typing")
@@ -41,18 +41,18 @@ class TypingAction:
                 self._logger.error("typing fall with error: %s", e)
             _ = self._stop_typing_ev.wait(4)
 
-    def start_typing(self):
+    def start_typing(self) -> None:
         if not self._is_typing:
             self._typing_thread.start()
             self._is_typing = True
 
-    def stop_typing(self):
+    def stop_typing(self) -> None:
         if self._is_typing:
             self._stop_typing_ev.set()
             self._typing_thread.join()
             self._is_typing = False
 
-    def __enter__(self) -> "TypingAction":  # noqa
+    def __enter__(self) -> Self:
         self.start_typing()
         return self
 

@@ -21,7 +21,7 @@ class TasksHandler(MessageHandler, CommandPrompter):
 
     _task_list_service: TasksListService
 
-    def __init__(self, task_list_service: TasksListService):
+    def __init__(self, task_list_service: TasksListService) -> None:
         self._task_list_service = task_list_service
 
     @override
@@ -35,10 +35,10 @@ class TasksHandler(MessageHandler, CommandPrompter):
     @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
-            task_list = self._task_list_service.list()
-        except TaskError as err:
+            task_list = self._task_list_service.get_list()
+        except TaskError:
             _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get tasks")
-            raise err
+            raise
 
         if len(task_list) <= 0:
             _ = bot.send_message(message.chat.id, "♻️ Has no tasks")
