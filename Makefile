@@ -14,7 +14,8 @@ apigen: ## Regenerate api bindings from openapi file "./agent-api.yml"
 lint: ## Format with ruff and lint with ty
 	@echo "=> Running format and lint"
 	@ruff format
-	@ty check
+	@ruff check .
+	@ty check .
 	@echo "=> Format and lints complete"
 
 

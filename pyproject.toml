@@ -25,8 +25,12 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py315"
-# cause it is a generated code
-extend-exclude = ["ardtg/ard_api","skills/"]
+extend-exclude = [
+    "ardtg/ard_api",
+    "skills/",
+]
+output-format = "concise"
+
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -54,17 +58,7 @@ ignore = [
   "EM102",   # Checks for the use of f-strings in exception constructors.
   "TRY400",  # Checks for uses of logging.error instead of logging.exception when logging an exception.
   "TRY003",  # Checks for long exception messages that are not defined in the exception class itself.
-  # "E501",    # pycodestyle line too long, handled by ruff format
-  # "PLW2901", # pylint - for loop variable overwritten by assignment target
-  # "ISC001",  # Ruff formatter incompatible
-  # "SIM108",  # Use ternary operator
-  # "A005",    # Module shadows a built-in Python standard library module
-  # "PLC0415", # `import` should be at the top-level of a file
-  # "A003",    # flake8-builtins - class attribute {name} is shadowing a python builtin
-  # "B010",    # flake8-bugbear - do not call setattr with a constant attribute value
-  # "TC001",   # Move application import into a type-checking block
-  # "TC002",   # Move third-party import into a type-checking block
-  # "TC003",   # Move standard library import into a type-checking block
+  "COM812",  # Checks for the absence of trailing commas.
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -94,6 +88,7 @@ ignore = [
   "E721",
   "UP045",
   "RUF043",
+  "ANN201",
 ]
 
 [tool.ruff.lint.pydocstyle]

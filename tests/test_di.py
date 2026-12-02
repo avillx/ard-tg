@@ -14,5 +14,5 @@ def test_di_happypath():
             sticker_pack=None,
             telegram_token="99999:sk-test-token",
             webhook_url=None,
-        )
+        ),
     )
