@@ -17,6 +17,7 @@ from ardtg.domain.chat import (
 from ardtg.storage.filestorage import StorageError
 from ardtg.telegram.attachments import Attachment, AttachmentError, extract_attachments
 from ardtg.telegram.chat_event_handler import TelegramEventHandler
+from ardtg.telegram.errors import TelegramHandlerError, get_error_message
 from ardtg.telegram.rich_message import RichMessage
 from ardtg.telegram.service import MessageHandler
 from ardtg.telegram.typing_action import TypingAction
@@ -26,6 +27,18 @@ if TYPE_CHECKING:
 
     from ardtg.domain.tool import ToolExecutor
     from ardtg.storage.filestorage import Storage
+
+ERROR_MESSAGES: dict[type, str] = {
+    ChatRunningConsolidationError: "⚠️ Can't run chat when consolidation is running",
+    ChatGetSessionError: "⚠️ Can't get agent session",
+    ChatCantInterruptOnHandlerProblemError: "⚠️ Get agent event handling problem."
+    "Agent is not interrupt",
+    ChatHandlerError: "⚠️ Can't handle agent event. Agent has been interrupted",
+    ChatStreamError: "⚠️ Can't run chat with agent",
+    StorageError: "⚠️ Can't save attachment, agent gateway problem, not telegram",
+    AttachmentError: "⚠️ Can't get attachment, telegram problem",
+    Exception: "⚠️ Unexpected problem",
+}
 
 
 class TelegramToolFactory(Protocol):
@@ -79,48 +92,9 @@ class GeneralMessageHandler(MessageHandler):
 
             try:
                 self._run_chat(rich_message, typing_action, bot, message)
-
-            except ChatRunningConsolidationError:
-                rich_message.send_final_message(
-                    "⚠️ Can't run chat when consolidation is running",
-                )
-                raise
-            except ChatGetSessionError:
-                rich_message.send_final_message(
-                    "⚠️ Can't get agent session",
-                )
-                raise
-
-            except ChatCantInterruptOnHandlerProblemError:
-                rich_message.send_final_message(
-                    "⚠️ Get agent event handling problem and can't interrupt agent",
-                )
-                raise
-
-            except ChatHandlerError:
-                rich_message.send_final_message(
-                    "⚠️ Can't handle agent event. Agent has been interrupted",
-                )
-                raise
-
-            except ChatStreamError:
-                rich_message.send_final_message(
-                    "⚠️ Can't run chat with agent",
-                )
-                raise
-
-            except StorageError:
-                rich_message.send_final_message(
-                    "⚠️ Can't save attachment, agent gateway problem, not telegram",
-                )
-                raise
-
-            except AttachmentError:
-                rich_message.send_final_message(
-                    "⚠️ Can't get attachment, telegram problem",
-                )
-                raise
-
+            except Exception as err:
+                rich_message.send_final_message(get_error_message(ERROR_MESSAGES, err))
+                raise TelegramHandlerError(err) from err
             else:
                 rich_message.send_final_message()
 

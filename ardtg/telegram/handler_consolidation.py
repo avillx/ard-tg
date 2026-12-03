@@ -11,6 +11,7 @@ from ardtg.domain.consolidation import (
     ConsolidationStreamError,
     Consolidator,
 )
+from ardtg.telegram.errors import TelegramHandlerError, get_error_message
 from ardtg.telegram.rich_message import RichMessage
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 from ardtg.telegram.typing_action import TypingAction
@@ -22,6 +23,12 @@ if TYPE_CHECKING:
 
 CONSOLIDATION_DRAFT_ID = 2
 _COMMAND = "consolidate"
+ERROR_MESSAGES: dict[type, str] = {
+    ConsolidationHandlerError: "⚠️ Can't handle consolidation messages",
+    ConsolidationStreamError: "⚠️ Consolidation can't be started",
+    ConsolidationRunningChatError: "⚠️ Consolidation can't be started when agent chat is running",
+    ConsolidationAlreadyRunningError: "⚠️ Consolidation already is running",
+}
 
 
 class TelegramConsolidationEventHandler(ConsolidationEventHandler):
@@ -77,23 +84,9 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
                 self._consolidator.consolidate(
                     TelegramConsolidationEventHandler(rich_message=rich_message),
                 )
-
-            except ConsolidationHandlerError:
-                rich_message.send_final_message("⚠️ Can't handle consolidation messages")
-                raise
-            except ConsolidationStreamError:
-                rich_message.send_final_message(
-                    "⚠️ Consolidation can't be started",
-                )
-                raise
-            except ConsolidationRunningChatError:
-                rich_message.send_final_message(
-                    "⚠️ Consolidation can't be started when agent chat is running",
-                )
-                raise
-            except ConsolidationAlreadyRunningError:
-                rich_message.send_final_message("⚠️ Consolidation already is running")
-                raise
+            except Exception as err:
+                rich_message.send_final_message(get_error_message(ERROR_MESSAGES, err))
+                raise TelegramHandlerError(err) from err
             else:
                 rich_message.send_final_message("💾 Consolidation done")
             finally:

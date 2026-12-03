@@ -22,8 +22,6 @@ class ContactJSONStorage(ContactRepo):
             data = self._storage.get(_CONTACTS_FILE)
             contacts_raw = json.loads(data)  # pyright: ignore[reportAny]
             contacts_list: list[Contact] = _parse_contacts(contacts_raw)
-        except ValueError as err:
-            raise ValueError("broken contact file syntax") from err
         except FileNotFoundError:
             return []
 

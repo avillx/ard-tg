@@ -7,16 +7,12 @@ import telebot
 from telebot import types as telebot_types
 
 from ardtg.domain.attach import (
-    AttachEnsureContactError,
     AttachIsSuperflousError,
-    AttachSendMessageError,
     AttachUnknownContactError,
 )
-from ardtg.domain.contacts import ContactsGetError
 from ardtg.server.http_server import (
     HTTP_STATUS_BAD_REQUEST,
     HTTP_STATUS_FORBIDDEN,
-    HTTP_STATUS_INTERNAL_ERROR,
     HTTP_STATUS_OK,
     EndpointHandler,
     ErrorResponse,
@@ -63,7 +59,7 @@ class WebhookHandler(EndpointHandler):
         json_dictionary = json.loads(body)  # pyright: ignore[reportAny]
         update = telebot_types.Update.de_json(json_dictionary)  # pyright: ignore[reportAny]
         if update is None:
-            return Response(HTTP_STATUS_INTERNAL_ERROR)
+            raise ValueError("telegram sent empty event")
 
         self._bot.process_new_updates([update])
         return Response(HTTP_STATUS_OK)
@@ -140,12 +136,12 @@ class AttachSessionHandler(EndpointHandler):
         self._attacher = attacher
 
     @override
-    def handle(self, headers: Message[str, str], body: bytes) -> Response:  # noqa: PLR0911
+    def handle(self, headers: Message[str, str], body: bytes) -> Response:
 
         try:
             request: dict[str, Any] = json.loads(body)  # pyright: ignore[reportExplicitAny, reportAny]
         except Exception:  # noqa: BLE001 - any parse failure means bad request
-            return Response(HTTP_STATUS_BAD_REQUEST)
+            return ErrorResponse(HTTP_STATUS_BAD_REQUEST, "broken json")
 
         try:
             req = AttachRequest.from_dict(request)
@@ -160,7 +156,7 @@ class AttachSessionHandler(EndpointHandler):
                 chat_id=req.chat_id,
                 session_id=req.session_id,
                 message=req.message,
-                await_time=float(req.await_time),
+                await_time=req.await_time,
             )
 
         except AttachUnknownContactError as err:
@@ -168,24 +164,11 @@ class AttachSessionHandler(EndpointHandler):
                 HTTP_STATUS_BAD_REQUEST,
                 f"Contact is not exist: {err}",
             )
-        except AttachEnsureContactError:
-            return ErrorResponse(
-                HTTP_STATUS_INTERNAL_ERROR,
-                "gateway error, can't check contacts",
-            )
         except AttachIsSuperflousError:
             return ErrorResponse(
                 HTTP_STATUS_BAD_REQUEST,
                 f"user {req.chat_id} already recive your messages",
             )
-        except AttachSendMessageError as err:
-            self._logger.error(
-                "can't attach session: %s. for chat_id: %s. cause: %s",
-                req.session_id,
-                req.chat_id,
-                err,
-            )
-            return Response(HTTP_STATUS_INTERNAL_ERROR)
 
         return Response(HTTP_STATUS_OK)
 
@@ -212,13 +195,8 @@ class ContactsHandler(EndpointHandler):
 
     @override
     def handle(self, headers: Message[str, str], body: bytes) -> Response:
-        try:
-            contacts = self._contact_storage.get_contacts()
-            return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
-
-        except ContactsGetError as err:
-            self._logger.error("problems with /contacts endpoint: %s", err)
-            return Response(HTTP_STATUS_INTERNAL_ERROR)
+        contacts = self._contact_storage.get_contacts()
+        return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
 
 
 class HealthHandler(EndpointHandler):

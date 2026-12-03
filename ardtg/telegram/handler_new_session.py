@@ -4,6 +4,7 @@ import telebot  # noqa: TC002 - telebot inspect signature of middlewares and han
 import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature of middlewares and handlers
 
 from ardtg.domain.session import SessionInterruptionOnDropError, SessionSuperfluousDropError
+from ardtg.telegram.errors import handle_unexpected_exception
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -46,14 +47,15 @@ class NewSessionHandler(MessageHandler, CommandPrompter):
 
         try:
             self._session_dropper.drop_session()
-
-        except SessionInterruptionOnDropError:
-            _ = bot.send_message(
-                message.chat.id, "⚠️ Can't interrupt previus session. Session is not cleaned"
-            )
-            raise
         except SessionSuperfluousDropError:
             _ = bot.send_message(message.chat.id, "💠 Session aleady clean")
             raise
+        except SessionInterruptionOnDropError as err:
+            raise handle_unexpected_exception(
+                bot,
+                message.chat.id,
+                "⚠️ Can't interrupt previus session. Session is not cleaned",
+                err,
+            ) from err
 
         _ = bot.send_message(message.chat.id, "💠 Session cleaned")

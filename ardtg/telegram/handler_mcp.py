@@ -5,6 +5,7 @@ import telebot.types as telebot_types
 from telebot.formatting import format_text
 
 from ardtg.domain.mcp import MCPError
+from ardtg.telegram.errors import handle_unexpected_exception
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -38,9 +39,10 @@ class MCPHandler(MessageHandler, CommandPrompter):
 
         try:
             mcp_servers_list = self._mcp_list.mcp_list()
-        except MCPError:
-            _ = bot.send_message(message.chat.id, "⚠️ Can't get mcp's")
-            raise
+        except MCPError as err:
+            raise handle_unexpected_exception(
+                bot, message.chat.id, "⚠️ Can't get mcp's", err
+            ) from err
 
         if len(mcp_servers_list) <= 0:
             _ = bot.send_message(message.chat.id, "⚒️ Has no mcp servers")

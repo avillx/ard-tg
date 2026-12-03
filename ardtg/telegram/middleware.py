@@ -10,7 +10,7 @@ from ardtg.domain.contacts import (
     ContactsGetError,
     ContactsSaveError,
 )
-from ardtg.domain.error import AgentConnectionError, ARDTGBuisnessLogicError, has_exception_in_chain
+from ardtg.domain.error import ARDTGBuisnessLogicError
 
 if TYPE_CHECKING:
     import logging
@@ -53,9 +53,6 @@ class LoggingMiddleware(BaseMiddleware):
             return
 
         self._logger.error("in chat: %s. %s", chat_id, exception)
-
-        if has_exception_in_chain(exception, AgentConnectionError):
-            _ = self._bot.send_message(chat_id, "⚠️ Agent unreachible")
 
 
 class UserWhitelistMiddleware(BaseMiddleware):

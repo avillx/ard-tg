@@ -4,6 +4,7 @@ import telebot  # noqa: TC002 - telebot inspect signature of middlewares and han
 import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature of middlewares and handlers
 
 from ardtg.domain.chat import ChatInterruptionError, ChatSuperflousInterruptError
+from ardtg.telegram.errors import handle_unexpected_exception
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 _COMMAND = "interrupt"
@@ -36,11 +37,12 @@ class InterruptHandler(MessageHandler, CommandPrompter):
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             self._interruptor.interrupt_chat()
-        except ChatInterruptionError:
-            _ = bot.send_message(message.chat.id, "⚠️ Can't interrupt agent running chat")
-            raise
         except ChatSuperflousInterruptError:
             _ = bot.send_message(message.chat.id, "⚠️ Chat aleady not running")
             raise
-        else:
-            _ = bot.send_message(message.chat.id, "🚧 Interrupting agent")
+        except ChatInterruptionError as err:
+            raise handle_unexpected_exception(
+                bot, message.chat.id, "⚠️ Can't interrupt agent running chat", err
+            ) from err
+
+        _ = bot.send_message(message.chat.id, "🚧 Interrupting agent")

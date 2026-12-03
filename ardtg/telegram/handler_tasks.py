@@ -5,6 +5,7 @@ import telebot.types as telebot_types
 from telebot.formatting import escape_markdown, format_text
 
 from ardtg.domain.task import TaskError
+from ardtg.telegram.errors import handle_unexpected_exception
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -36,9 +37,10 @@ class TasksHandler(MessageHandler, CommandPrompter):
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             task_list = self._task_list_service.get_list()
-        except TaskError:
-            _ = bot.send_message(message.chat.id, "⚠️ Can't get tasks")
-            raise
+        except TaskError as err:
+            raise handle_unexpected_exception(
+                bot, message.chat.id, "⚠️ Can't get tasks", err
+            ) from err
 
         if len(task_list) <= 0:
             _ = bot.send_message(message.chat.id, "♻️ Has no tasks")

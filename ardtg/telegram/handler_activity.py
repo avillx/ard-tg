@@ -5,6 +5,7 @@ import telebot.types as telebot_types
 from telebot.formatting import format_text
 
 from ardtg.domain.activity import ActivityError
+from ardtg.telegram.errors import handle_unexpected_exception
 from ardtg.telegram.service import CommandPrompter, MessageHandler
 
 if TYPE_CHECKING:
@@ -36,9 +37,10 @@ class ActivityHandler(MessageHandler, CommandPrompter):
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             today_activity = self._today_activity.get_today_activity()
-        except ActivityError:
-            _ = bot.send_message(message.chat.id, "⚠️ Can't get today activity")
-            raise
+        except ActivityError as err:
+            raise handle_unexpected_exception(
+                bot, message.chat.id, "⚠️ Can't get today activity", err
+            ) from err
 
         if len(today_activity) <= 0:
             _ = bot.send_message(message.chat.id, "🗂 Agent has no activity for today")

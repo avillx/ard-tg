@@ -11,7 +11,12 @@ from ardtg.domain.profile import (
     ProfileName,
     ProfileNotExistError,
 )
-from ardtg.telegram.service import CallBackQueryHandler, CommandPrompter, MessageHandler
+from ardtg.telegram.errors import handle_unexpected_exception
+from ardtg.telegram.service import (
+    CallBackQueryHandler,
+    CommandPrompter,
+    MessageHandler,
+)
 
 BUTTON_PREFIX = "profile"
 _COMMAND = "profile"
@@ -108,28 +113,32 @@ class SetProfileHandler(CallBackQueryHandler):
             raise TypeError("expected string in callbackdata")
 
         choice = call.data.split(":", 1)[1]
+        chat_id = resolve_chat_id(call)
+        message_id = resolve_message_id(call)
 
         try:
             self._profile_setter.set_profile(choice)
-        except ProfileListError:
-            _ = bot.answer_callback_query(
-                callback_query_id=call.id,
-                text="⚠️ Can't get profile list",
-            )
         except ProfileNotExistError:
             _ = bot.answer_callback_query(
                 callback_query_id=call.id,
                 text=f"⚠️ Profile {choice} is not exist",
             )
             raise
-        else:
+        except ProfileListError as err:
+            if chat_id is not None:
+                raise handle_unexpected_exception(bot, chat_id, "⚠️ Can't get tasks", err) from err
+
             _ = bot.answer_callback_query(
                 callback_query_id=call.id,
-                text=f"👤 Coosen profile: {choice}",
+                text="⚠️ Can't get profile list",
             )
+            raise
 
-        chat_id = resolve_chat_id(call)
-        message_id = resolve_message_id(call)
+        _ = bot.answer_callback_query(
+            callback_query_id=call.id,
+            text=f"👤 Coosen profile: {choice}",
+        )
+
         if chat_id is None or message_id is None:
             return
 
