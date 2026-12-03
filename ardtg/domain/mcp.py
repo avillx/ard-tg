@@ -1,12 +1,15 @@
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from ardtg.domain.error import ARDTGError
+
 if TYPE_CHECKING:
     import logging
 
 
-class MCPError(Exception):
-    pass
+class MCPError(ARDTGError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("MCP:", str(exception))
 
 
 class MCPList(ABC):
@@ -21,12 +24,11 @@ class MCPList(ABC):
         pass
 
     def mcp_list(self) -> list[str]:
+        self._logger.info("mcp list requested")
+
         try:
             mcps = self._load_mcp_list()
         except Exception as err:
-            self._logger.error("mcp list not recived: %s", err)
-            raise MCPError("mcp list not recieved") from err
-
-        self._logger.info("mcp list recived")
+            raise MCPError(err) from err
 
         return mcps

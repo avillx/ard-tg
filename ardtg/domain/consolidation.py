@@ -3,31 +3,43 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Protocol
 
 from ardtg.domain.chat import CompletionEvent, ErrorEvent, Event
-from ardtg.domain.error import GatewayError
+from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
 
 if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator
 
 
-class ConsolidationHandlerError(Exception):
-    pass
+class ConsolidationError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Chat:", *causes)
 
 
-class ConsolidationUnexpectedEventError(Exception):
-    pass
+class ConsolidationHandlerError(ConsolidationError):
+    def __init__(self, event: Event, exception: Exception) -> None:
+        super().__init__(
+            "process event failed", f"event: {event.__class__.__name__}", str(exception)
+        )
 
 
-class ConsolidationStreamError(Exception):
-    pass
+class ConsolidationUnexpectedEventError(ConsolidationError):
+    def __init__(self, event: Event) -> None:
+        super().__init__("can't process unexpected event.", f"event: {event.__class__.__name__}")
 
 
-class ConsolidationRunningChatError(Exception):
-    pass
+class ConsolidationStreamError(ConsolidationError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("event stream failed.", str(exception))
 
 
-class ConsolidationAlreadyRunningError(Exception):
-    pass
+class ConsolidationRunningChatError(ConsolidationError, ARDTGBuisnessLogicError):
+    def __init__(self) -> None:
+        super().__init__("chat is running")
+
+
+class ConsolidationAlreadyRunningError(ConsolidationError, ARDTGBuisnessLogicError):
+    def __init__(self) -> None:
+        super().__init__("consolidation already running")
 
 
 class ConsolidationEventHandler(ABC):
@@ -57,7 +69,9 @@ class ConsolidatorStatus:
 
     def is_running(self) -> bool:
         if self._consolidator is None:
-            raise GatewayError("can't check consolidation status, consolidator is not provided")
+            raise ConsolidationError(
+                "can't check consolidation status, consolidator is not provided"
+            )
         return self._consolidator.is_consolidation_running()
 
     def set_consolidator(self, consolidator: Consolidator) -> None:
@@ -116,15 +130,13 @@ class Consolidator(ABC):
         try:
             stream = self._run_consolidation()
         except Exception as err:
-            self._logger.error("consolidation event stream failed: %s", err)
-            raise ConsolidationStreamError from err
+            raise ConsolidationStreamError(err) from err
 
         for ev in stream:
             try:
                 self._process_event(handler, ev)
             except Exception as err:
-                self._logger.error("consolidation event processing failed: %s", err)
-                raise ConsolidationHandlerError from err
+                raise ConsolidationHandlerError(ev, err) from err
 
     def _process_event(self, handler: ConsolidationEventHandler, event: Event) -> None:
         match event:
@@ -135,4 +147,4 @@ class Consolidator(ABC):
                 handler.process_error(event)
 
             case _:
-                raise ConsolidationUnexpectedEventError(f"unexpected event: {type(event)}")
+                raise ConsolidationUnexpectedEventError(event)

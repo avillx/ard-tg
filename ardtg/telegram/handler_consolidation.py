@@ -1,5 +1,8 @@
 from typing import TYPE_CHECKING, override
 
+import telebot  # noqa: TC002 - telebot inspect signature of middlewares and handlers
+import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature of middlewares and handlers
+
 from ardtg.domain.consolidation import (
     ConsolidationAlreadyRunningError,
     ConsolidationEventHandler,
@@ -14,9 +17,6 @@ from ardtg.telegram.typing_action import TypingAction
 
 if TYPE_CHECKING:
     import logging
-
-    import telebot
-    import telebot.types as telebot_types
 
     from ardtg.domain.chat import CompletionEvent, ErrorEvent
 
@@ -83,15 +83,17 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
                 raise
             except ConsolidationStreamError:
                 rich_message.send_final_message(
-                    "⚠️ Consolidation can't be started. Agent unreachible",
+                    "⚠️ Consolidation can't be started",
                 )
                 raise
             except ConsolidationRunningChatError:
                 rich_message.send_final_message(
                     "⚠️ Consolidation can't be started when agent chat is running",
                 )
+                raise
             except ConsolidationAlreadyRunningError:
                 rich_message.send_final_message("⚠️ Consolidation already is running")
+                raise
             else:
                 rich_message.send_final_message("💾 Consolidation done")
             finally:

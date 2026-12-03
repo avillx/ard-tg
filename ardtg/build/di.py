@@ -23,6 +23,7 @@ from ardtg.domain.profile import ProfileService
 from ardtg.domain.session import SessionService, SystemTime
 from ardtg.storage.contacts import ContactJSONStorage
 from ardtg.storage.filestorage import FileStorage
+from ardtg.telegram.exception_handler import TelebotExceptionHandler
 from ardtg.telegram.handler_activity import ActivityHandler
 from ardtg.telegram.handler_consolidation import ConsolidationHandler
 from ardtg.telegram.handler_general_message import GeneralMessageHandler
@@ -49,18 +50,20 @@ if TYPE_CHECKING:
 
 def build_app(cfg: Config) -> BotApp:
 
-    logger = logging.getLogger("app")
+    logger = logging.getLogger("App")
 
     bot = telebot.TeleBot(
         token=cfg.telegram_token,
         parse_mode="MarkdownV2",
         num_threads=4,
         use_class_middlewares=True,
+        exception_handler=TelebotExceptionHandler(),
     )
 
     # set up logging
     bot.setup_middleware(
         LoggingMiddleware(
+            bot=bot,
             logger=logger,
         ),
     )
@@ -160,7 +163,6 @@ def build_app(cfg: Config) -> BotApp:
 
     today_activity = TodayActivity(
         repo=activity_repo,
-        logger=logger,
     )
 
     tool_executor = AgentAPIToolExecutorAdapter(

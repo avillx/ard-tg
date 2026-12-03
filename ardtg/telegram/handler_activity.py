@@ -37,7 +37,7 @@ class ActivityHandler(MessageHandler, CommandPrompter):
         try:
             today_activity = self._today_activity.get_today_activity()
         except ActivityError:
-            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get today activity")
+            _ = bot.send_message(message.chat.id, "⚠️ Can't get today activity")
             raise
 
         if len(today_activity) <= 0:

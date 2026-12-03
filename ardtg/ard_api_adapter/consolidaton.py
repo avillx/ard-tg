@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING, override
 
+import httpx2
+
 from ardtg.ard_api_adapter.chat import (
     EXPECTED_OK_STAUS_CODE,
     StopStream,
@@ -7,7 +9,7 @@ from ardtg.ard_api_adapter.chat import (
     determine_internal_response,
 )
 from ardtg.domain.consolidation import ChatStatus, Consolidator
-from ardtg.domain.error import AgentAPIError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 
 if TYPE_CHECKING:
     import logging
@@ -61,6 +63,8 @@ class AgentAPIConsolidationAdapter(Consolidator):
                 url=self._endpoint(),
             ) as response:
                 return self._process_response(response)
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"consolidation: {err}") from err
 

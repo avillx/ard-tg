@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
+
 if TYPE_CHECKING:
     import logging
 
@@ -10,12 +12,19 @@ DEFAULT_PROFILE = sentinel("DEFAULT_PROFILE")
 ProfileName = str
 
 
-class ListProfileError(Exception):
-    pass
+class ProfileError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Profile:", *causes)
 
 
-class ProfileNotExistError(ValueError):
-    pass
+class ProfileListError(ProfileError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("can't get list of profile:", str(exception))
+
+
+class ProfileNotExistError(ProfileError, ARDTGBuisnessLogicError, ValueError):
+    def __init__(self, profile_name: ProfileName) -> None:
+        super().__init__("profile is not exist", profile_name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,13 +64,15 @@ class ProfileService:
             profiles = self._profile_repo.load_profiles()
             profiles.append(_built_default_profile())
         except Exception as err:
-            self._logger.error("can't load profile. cause: %s", err)
-            raise ListProfileError from err
+            raise ProfileListError(err) from err
 
         return profiles
 
     def set_profile(self, profile_name: ProfileName | DEFAULT_PROFILE) -> None:
-        # selected default profile, thats ok, no need to validate
+        self._logger.info(
+            "set profile to: %s", "default" if profile_name is DEFAULT_PROFILE else profile_name
+        )
+
         if profile_name == DEFAULT_PROFILE:
             self._selected_profile = DEFAULT_PROFILE
             return
@@ -76,4 +87,3 @@ class ProfileService:
             raise ProfileNotExistError("profile does not exist")
 
         self._selected_profile = profile_name
-        self._logger.info("profile changed: %s", profile_name)

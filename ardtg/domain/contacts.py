@@ -1,5 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Protocol
+
+from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
 
 if TYPE_CHECKING:
     import logging
@@ -10,17 +12,28 @@ class Contact:
     chat_id: int
     name: str
 
-
-class ContactAlreadyExistError(ValueError):
-    pass
-
-
-class ContactsGetError(Exception):
-    pass
+    def to_dict(self) -> dict[str, int | str]:
+        return asdict(self)
 
 
-class ContactsSaveError(Exception):
-    pass
+class ContactsError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Contacts:", *causes)
+
+
+class ContactAlreadyExistError(ContactsError, ARDTGBuisnessLogicError, ValueError):
+    def __init__(self, chat_id: int) -> None:
+        super().__init__("contact already exist.", f"chat_id: {chat_id}.")
+
+
+class ContactsGetError(ContactsError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("can't get contacts.", str(exception))
+
+
+class ContactsSaveError(ContactsError):
+    def __init__(self, chat_id: int, exception: Exception) -> None:
+        super().__init__("contact is not saved.", f"chat_id: {chat_id}.", str(exception))
 
 
 class ContactRepo(Protocol):
@@ -46,7 +59,7 @@ class ContactService:
             contacts = self._repo.load_contacts()
         except Exception as err:
             self._logger.error("get contacts problem. cause: %s", err)
-            raise ContactsGetError(f"can't get contacts: {err}") from err
+            raise ContactsGetError(err) from err
         return contacts
 
     def is_contact_exist(self, chat_id: int) -> bool:
@@ -64,7 +77,7 @@ class ContactService:
         contacts = self.get_contacts()
 
         if _is_contact_is_list(chat_id, contacts):
-            raise ContactAlreadyExistError
+            raise ContactAlreadyExistError(chat_id)
 
         contacts.append(
             Contact(
@@ -82,7 +95,7 @@ class ContactService:
                 chat_id,
                 err,
             )
-            raise ContactsSaveError(f"new contact recieved but not saved: {err}") from err
+            raise ContactsSaveError(chat_id, err) from err
 
         self._logger.warning("added %s:%s", name, chat_id)
 

@@ -7,7 +7,16 @@ if TYPE_CHECKING:
 
 
 class StorageError(Exception):
-    pass
+    _details: str
+
+    def __init__(self, details: str) -> None:
+        self._details = details
+
+    def __str__(self) -> str:
+        return f"storage error: {self._details}"
+
+    def __repr__(self) -> str:
+        return str(self)
 
 
 class Storage(ABC):
@@ -42,7 +51,7 @@ class FileStorage(Storage):
                 _ = f.write(data)
 
         except Exception as err:
-            raise StorageError from err
+            raise StorageError(f"not saved: {err}") from err
 
         self._logger.info("saved %s", path)
 
@@ -54,7 +63,7 @@ class FileStorage(Storage):
                 data = f.read()
 
         except Exception as err:
-            raise StorageError from err
+            raise StorageError(f"not readed: {err}") from err
 
         self._logger.info("readed %s", path)
         return data

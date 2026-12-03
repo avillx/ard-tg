@@ -1,8 +1,10 @@
 from typing import TYPE_CHECKING, override
 
+import httpx2
+
 from ardtg.ard_api.api.profiles import list_profiles
 from ardtg.ard_api.types import Unset
-from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.profile import Profile, ProfileRepo
 
 if TYPE_CHECKING:
@@ -31,11 +33,13 @@ class AgentAPIProfileAdapter(ProfileRepo):
             resp = list_profiles.sync(
                 client=self._agent_client,
             )
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"profiles: {err}") from err
 
         if resp is None:
-            raise AgentEmptyResponseError("agent respond nothing")
+            raise AgentAPIError("agent respond nothing")
 
         return [
             model_to_profile(profile_name, profile)

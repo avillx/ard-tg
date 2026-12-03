@@ -1,10 +1,12 @@
 from typing import TYPE_CHECKING, override
 
+import httpx2
+
 from ardtg.ard_api import models
 from ardtg.ard_api.api.activity import get_activity
 from ardtg.ard_api.types import UNSET
 from ardtg.domain.activity import ActivityRecord, ActivityRepo
-from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 
 if TYPE_CHECKING:
     import logging
@@ -42,6 +44,9 @@ class AgentAPIActivityRepoAdapter(ActivityRepo):
                 client=self._agent_client,
                 body=request,
             )
+
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"activity: {err}") from err
 
@@ -58,7 +63,7 @@ class AgentAPIActivityRepoAdapter(ActivityRepo):
                 raise AgentAPIError(str(resp.message))
 
             case None:
-                raise AgentEmptyResponseError("activity")
+                raise AgentAPIError("empty response")
 
 
 def cast_to_domain(resp: list[models.ActivityRecord]) -> list[ActivityRecord]:

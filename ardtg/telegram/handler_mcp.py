@@ -39,7 +39,7 @@ class MCPHandler(MessageHandler, CommandPrompter):
         try:
             mcp_servers_list = self._mcp_list.mcp_list()
         except MCPError:
-            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get mcp's")
+            _ = bot.send_message(message.chat.id, "⚠️ Can't get mcp's")
             raise
 
         if len(mcp_servers_list) <= 0:

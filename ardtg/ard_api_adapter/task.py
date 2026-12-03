@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING, override
 
+import httpx2
+
 from ardtg.ard_api.api.tasks import list_tasks
-from ardtg.domain.error import AgentAPIError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.task import Task, TasksListService
 
 if TYPE_CHECKING:
@@ -28,6 +30,8 @@ class AgentAPITaskListAdapter(TasksListService):
             task_list = list_tasks.sync(
                 client=self._agent_client,
             )
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"tasks: {err}") from err
 

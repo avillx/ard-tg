@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING, override
 
+import httpx2
+
 from ardtg.ard_api.api.chat import interrupt_chat
-from ardtg.domain.error import AgentAPIError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.interruption import Interruptor
 
 if TYPE_CHECKING:
@@ -29,5 +31,7 @@ class AgentAPIInterruptionAdapter(Interruptor):
                 session=session_id,
                 client=self._client,
             )
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"interruption request: {err}") from err

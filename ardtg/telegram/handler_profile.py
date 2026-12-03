@@ -1,26 +1,17 @@
-from typing import TYPE_CHECKING, Protocol, override
+from typing import Protocol, override
 
+import telebot
+import telebot.types as telebot_types
 from telebot.formatting import format_text
-from telebot.types import (
-    CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    InputRichMessage,
-    MaybeInaccessibleMessage,
-    Message,
-)
 
 from ardtg.domain.profile import (
     DEFAULT_PROFILE,
-    ListProfileError,
     Profile,
+    ProfileListError,
     ProfileName,
     ProfileNotExistError,
 )
 from ardtg.telegram.service import CallBackQueryHandler, CommandPrompter, MessageHandler
-
-if TYPE_CHECKING:
-    import telebot
 
 BUTTON_PREFIX = "profile"
 _COMMAND = "profile"
@@ -49,15 +40,15 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
     @override
-    def handle(self, message: Message, bot: telebot.TeleBot) -> None:
+    def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
 
         try:
             profiles = self._profile_list.all_profiles()
-        except ListProfileError:
-            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get profiles")
+        except ProfileListError:
+            _ = bot.send_message(message.chat.id, "⚠️ Can't get profiles")
             raise
 
-        rich_message = InputRichMessage(markdown=self._built_message(profiles))
+        rich_message = telebot_types.InputRichMessage(markdown=self._built_message(profiles))
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,
@@ -75,8 +66,8 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
             ],
         )
 
-    def _built_markup(self, profiles: list[Profile]) -> InlineKeyboardMarkup:
-        return InlineKeyboardMarkup(
+    def _built_markup(self, profiles: list[Profile]) -> telebot_types.InlineKeyboardMarkup:
+        return telebot_types.InlineKeyboardMarkup(
             row_width=1,
             inline_keyboard=[[profile_to_button(profile) for profile in profiles]],
         )
@@ -99,7 +90,7 @@ class SetProfileHandler(CallBackQueryHandler):
     @override
     def register_on(self, bot: telebot.TeleBot) -> None:
 
-        def is_profile_callback(call: CallbackQuery) -> bool:
+        def is_profile_callback(call: telebot_types.CallbackQuery) -> bool:
             if not isinstance(call.data, str):
                 return False
 
@@ -112,7 +103,7 @@ class SetProfileHandler(CallBackQueryHandler):
         )
 
     @override
-    def handle(self, call: CallbackQuery, bot: telebot.TeleBot) -> None:
+    def handle(self, call: telebot_types.CallbackQuery, bot: telebot.TeleBot) -> None:
         if not isinstance(call.data, str):
             raise TypeError("expected string in callbackdata")
 
@@ -120,15 +111,15 @@ class SetProfileHandler(CallBackQueryHandler):
 
         try:
             self._profile_setter.set_profile(choice)
-        except ListProfileError:
+        except ProfileListError:
             _ = bot.answer_callback_query(
                 callback_query_id=call.id,
-                text="⚠️ Gateway error: can't get profile list",
+                text="⚠️ Can't get profile list",
             )
         except ProfileNotExistError:
             _ = bot.answer_callback_query(
                 callback_query_id=call.id,
-                text=f"⚠️ Profile is not exist: {choice}",
+                text=f"⚠️ Profile {choice} is not exist",
             )
             raise
         else:
@@ -148,8 +139,8 @@ class SetProfileHandler(CallBackQueryHandler):
         )
 
 
-def resolve_message_id(q: CallbackQuery) -> int | None:
-    if not isinstance(q.message, MaybeInaccessibleMessage):
+def resolve_message_id(q: telebot_types.CallbackQuery) -> int | None:
+    if not isinstance(q.message, telebot_types.MaybeInaccessibleMessage):
         return None
 
     if not isinstance(q.message.id, int):
@@ -158,21 +149,21 @@ def resolve_message_id(q: CallbackQuery) -> int | None:
     return q.message.id
 
 
-def resolve_chat_id(q: CallbackQuery) -> int | None:
-    if not isinstance(q.message, MaybeInaccessibleMessage):
+def resolve_chat_id(q: telebot_types.CallbackQuery) -> int | None:
+    if not isinstance(q.message, telebot_types.MaybeInaccessibleMessage):
         return None
 
     return q.message.chat.id
 
 
-def profile_to_button(profile: Profile) -> InlineKeyboardButton:
+def profile_to_button(profile: Profile) -> telebot_types.InlineKeyboardButton:
     profile_name = profile.name if profile.name is not DEFAULT_PROFILE else "default"
 
     profile_callback_data = f"{BUTTON_PREFIX}:"
     if profile.name is not DEFAULT_PROFILE:
         profile_callback_data += profile.name
 
-    return InlineKeyboardButton(
+    return telebot_types.InlineKeyboardButton(
         text=profile_name,
         callback_data=profile_callback_data,
     )

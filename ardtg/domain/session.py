@@ -2,6 +2,8 @@ import threading
 import time
 from typing import TYPE_CHECKING, Protocol
 
+from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
+
 if TYPE_CHECKING:
     import logging
 
@@ -13,20 +15,31 @@ NO_SESSION = sentinel("NO_SESSION")
 SessionID = str
 
 
-class SessionSuperfluousDropError(Exception):
-    pass
+class SessionError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Session:", *causes)
 
 
-class SessionSuperfluousSetError(Exception):
-    pass
+class SessionSuperfluousDropError(SessionError, ARDTGBuisnessLogicError):
+    def __init__(self) -> None:
+        super().__init__("can't drop session already is not setted")
 
 
-class SessionCreationError(Exception):
-    pass
+class SessionSuperfluousSetError(SessionError, ARDTGBuisnessLogicError):
+    def __init__(self, session_id: SessionID) -> None:
+        super().__init__("session already is actual.", f"session_id {session_id}")
 
 
-class SessionDropError(Exception):
-    pass
+class SessionCreationError(SessionError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("can't create a new session.", str(exception))
+
+
+class SessionInterruptionOnDropError(SessionError):
+    def __init__(self, session_id: SessionID, exception: Exception) -> None:
+        super().__init__(
+            "can't interrupt session before drop it.", f"session_id: {session_id}", str(exception)
+        )
 
 
 class SessionCreator(Protocol):
@@ -93,21 +106,21 @@ class SessionService:
 
     def drop_session(self) -> None:
         """Drop the current session and set it to None."""
+        self._logger.info("drop session requested")
         with self._mutex:
             if self._actual_session == NO_SESSION:
                 raise SessionSuperfluousDropError
+            actual_sess = self._actual_session
 
             try:
-                self._interruptor.interrupt(self._actual_session)
+                self._interruptor.interrupt(actual_sess)
             except Exception as err:
-                self._logger.error("can't interrupt session for drop session. cause: %s", err)
-                raise SessionDropError(
-                    f"session drop problem: can't interrupt session {err}",
-                ) from err
+                raise SessionInterruptionOnDropError(actual_sess, err) from err
 
             self._actual_session = NO_SESSION
             self._additional_time = 0.0
             self._life_time = 0.0
+            self._logger.info("session: '%s' droped", actual_sess)
 
     def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None:
         """Set the session id as the actual session
@@ -116,7 +129,7 @@ class SessionService:
         """
         with self._mutex:
             if session_id == self._actual_session and not self._is_session_expires():
-                raise SessionSuperfluousSetError
+                raise SessionSuperfluousSetError(session_id)
 
             self._additional_time = additional_time
             self._last_update = self._time.now()
@@ -145,6 +158,7 @@ class SessionService:
         return idle_time > self._life_time
 
     def _new_session(self) -> SessionID:
+        self._logger.info("new session requested")
         self._profile_name = self._profile_statement.get_selected_profile()
 
         try:
@@ -154,8 +168,7 @@ class SessionService:
             )
 
         except Exception as err:
-            self._logger.error("new session not created. cause: %s", err)
-            raise SessionCreationError from err
+            raise SessionCreationError(err) from err
 
         self._logger.info("created new session with id: %s", self._actual_session)
         return session_id

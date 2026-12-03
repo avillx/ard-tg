@@ -2,17 +2,20 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 from ardtg.domain.chat import NO_IMAGE_URL, ContentPart, ProvidedToolCallEvent, Tool, ToolResult
+from ardtg.domain.error import ARDTGError
 
 if TYPE_CHECKING:
     import logging
 
 
-class ToolExecutionError(Exception):
-    pass
+class ToolExecutionError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Tool execution:", *causes)
 
 
-class ToolSendResultError(Exception):
-    pass
+class ToolSendResultError(ToolExecutionError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("tool executed, but result is not sended.", str(exception))
 
 
 class ToolExecutor(ABC):
@@ -37,8 +40,8 @@ class ToolExecutor(ABC):
             try:
                 text_result = tool.execute(event.args)
             except ToolExecutionError as err:
-                self._logger.warning("tool execution failed. cause %s", err)
-                text_result = f"tool error: {err}"
+                self._logger.warning("tool execution failed. %s", err)
+                text_result = str(err)
 
         content = ContentPart(
             image_url=NO_IMAGE_URL,
@@ -53,5 +56,4 @@ class ToolExecutor(ABC):
         try:
             self._send_result(result)
         except Exception as err:
-            self._logger.error("tool result is not sended. cause: %s", err)
-            raise ToolSendResultError("Tool executed, but agent not recieve result") from err
+            raise ToolSendResultError(err) from err

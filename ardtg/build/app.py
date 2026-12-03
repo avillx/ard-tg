@@ -60,7 +60,7 @@ class BotApp:
         bot: telebot.TeleBot,
         logger: logging.Logger,
     ) -> None:
-        self._logger = logger.getChild("BotApp")
+        self._logger = logger
         self._notifier = notifier if notifier is not None else PlaceholderNotifier(logger)
         self._bot = bot
         self._webhook_url = webhook_url

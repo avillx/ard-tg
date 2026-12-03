@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+import httpx2
+
 from ardtg.ard_api.api.sessions import create_session
 from ardtg.ard_api.models import (
     CreateSessionBody,
@@ -7,7 +9,7 @@ from ardtg.ard_api.models import (
     Error,
     ValidationError,
 )
-from ardtg.domain.error import AgentAPIError, AgentEmptyResponseError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.profile import DEFAULT_PROFILE, ProfileName
 
 if TYPE_CHECKING:
@@ -36,12 +38,14 @@ class AgentAPINewSessionAdapter:
                 body=create_session_request,
             )
 
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"session: {err}") from err
 
         match resp:
             case None:
-                raise AgentEmptyResponseError("agent return no session")
+                raise AgentAPIError("agent return no session")
 
             case ValidationError():
                 raise AgentAPIError(f"session: {resp.problems}")

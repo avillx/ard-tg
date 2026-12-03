@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, override
 
+import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature of middlewares and handlers
 from telebot.handler_backends import BaseMiddleware, CancelUpdate
 
 from ardtg.domain.contacts import (
@@ -9,11 +10,12 @@ from ardtg.domain.contacts import (
     ContactsGetError,
     ContactsSaveError,
 )
+from ardtg.domain.error import AgentConnectionError, ARDTGBuisnessLogicError, has_exception_in_chain
 
 if TYPE_CHECKING:
     import logging
 
-    import telebot.types as telebot_types
+    import telebot
 
 
 class ContactSink(Protocol):
@@ -21,17 +23,19 @@ class ContactSink(Protocol):
 
 
 class LoggingMiddleware(BaseMiddleware):
-    _log: logging.Logger
+    _logger: logging.Logger
+    _bot: telebot.TeleBot
 
-    def __init__(self, logger: logging.Logger) -> None:
+    def __init__(self, bot: telebot.TeleBot, logger: logging.Logger) -> None:
         super().__init__()
-        self._log = logger.getChild("Telegram")
+        self._bot = bot
+        self._logger = logger.getChild("TelegramBot")
         self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
 
     @override
     def pre_process(self, message: telebot_types.Message, data) -> None:  # noqa: ANN001
         chat_id = _extract_chat_id(message)
-        self._log.info("update in chat: %s", chat_id)
+        self._logger.info("update in chat: %s", chat_id)
 
     @override
     def post_process(
@@ -40,9 +44,18 @@ class LoggingMiddleware(BaseMiddleware):
         data,  # noqa: ANN001
         exception: Exception | None,
     ) -> None:
-        if exception:
-            chat_id = _extract_chat_id(message)
-            self._log.error("in chat: %s, cause %s", chat_id, exception)
+        if not exception:
+            return
+
+        chat_id = _extract_chat_id(message)
+        if isinstance(exception, ARDTGBuisnessLogicError):
+            self._logger.info("user make mistakes in chat: %s. %s", chat_id, exception)
+            return
+
+        self._logger.error("in chat: %s. %s", chat_id, exception)
+
+        if has_exception_in_chain(exception, AgentConnectionError):
+            _ = self._bot.send_message(chat_id, "⚠️ Agent unreachible")
 
 
 class UserWhitelistMiddleware(BaseMiddleware):

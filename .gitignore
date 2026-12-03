@@ -6,6 +6,7 @@ __pycache__
 .venv
 *.egg-info/
 run_shit.sh
+data
 
 # Editor settings
 .zed

@@ -31,7 +31,8 @@ class ContactJSONStorage(ContactRepo):
 
     @override
     def save_contacts(self, contacts: list[Contact]) -> None:
-        encoded_contacts = json.dumps(contacts, ensure_ascii=False).encode("utf-8")
+        serialized = [c.to_dict() for c in contacts]
+        encoded_contacts = json.dumps(serialized).encode("utf-8")
         self._storage.save(_CONTACTS_FILE, encoded_contacts)
 
 

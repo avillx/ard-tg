@@ -2,12 +2,15 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ardtg.domain.error import ARDTGError
+
 if TYPE_CHECKING:
     import logging
 
 
-class TaskError(Exception):
-    pass
+class TaskError(ARDTGError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("Tasks:", str(exception))
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,11 +35,10 @@ class TasksListService(ABC):
     def _get_list(self) -> list[Task]: ...
 
     def get_list(self) -> list[Task]:
+        self._logger.info("list requested")
         try:
             task_list = self._get_list()
         except Exception as err:
-            self._logger.error("cant get list of tasks. cause: %s", err)
-            raise TaskError("task list not recieved") from err
+            raise TaskError(err) from err
 
-        self._logger.info("list recieved")
         return task_list

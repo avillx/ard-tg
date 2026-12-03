@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Protocol
+from typing import Protocol
 
-if TYPE_CHECKING:
-    import logging
+from ardtg.domain.error import ARDTGError
 
 
-class ActivityError(Exception):
-    pass
+class ActivityError(ARDTGError):
+    def __init__(self, cause: str) -> None:
+        super().__init__("Activity:", cause)
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,17 +26,14 @@ class ActivityRepo(Protocol):
 
 class TodayActivity:
     _repo: ActivityRepo
-    _logger: logging.Logger
 
-    def __init__(self, repo: ActivityRepo, logger: logging.Logger) -> None:
+    def __init__(self, repo: ActivityRepo) -> None:
         self._repo = repo
-        self._logger = logger.getChild("TodayActivity")
 
     def get_today_activity(self) -> list[ActivityRecord]:
         today = datetime.now(UTC)
         try:
             activity = self._repo.get_activity(from_=today)
         except Exception as err:
-            self._logger.error("activity not recieved. cause: %s", err)
-            raise ActivityError(f"activity list not recieved: {err}") from err
+            raise ActivityError(str(err)) from err
         return activity

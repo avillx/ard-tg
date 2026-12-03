@@ -1,11 +1,10 @@
-from typing import TYPE_CHECKING, Protocol, override
+from typing import Protocol, override
+
+import telebot  # noqa: TC002 - telebot inspect signature of middlewares and handlers
+import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature of middlewares and handlers
 
 from ardtg.domain.chat import ChatInterruptionError, ChatSuperflousInterruptError
 from ardtg.telegram.service import CommandPrompter, MessageHandler
-
-if TYPE_CHECKING:
-    import telebot
-    import telebot.types as telebot_types
 
 _COMMAND = "interrupt"
 
@@ -38,9 +37,10 @@ class InterruptHandler(MessageHandler, CommandPrompter):
         try:
             self._interruptor.interrupt_chat()
         except ChatInterruptionError:
-            _ = bot.send_message(message.chat.id, "⚠️ Gateway error: can't interrupt agent session")
+            _ = bot.send_message(message.chat.id, "⚠️ Can't interrupt agent running chat")
             raise
         except ChatSuperflousInterruptError:
-            _ = bot.send_message(message.chat.id, "🚧 Chat aleady not running")
+            _ = bot.send_message(message.chat.id, "⚠️ Chat aleady not running")
+            raise
         else:
             _ = bot.send_message(message.chat.id, "🚧 Interrupting agent")

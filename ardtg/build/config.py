@@ -4,14 +4,31 @@ from typing import TYPE_CHECKING
 
 from telebot.util import validate_token
 
+from ardtg.domain.error import ARDTGError
 from ardtg.domain.session import DEFAULT_SESSION_TTL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
 
-class ConfigError(ValueError):
-    pass
+class ConfigError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Config:", *causes)
+
+
+class ConfigTypeError(ConfigError, TypeError):
+    def __init__(self, value_name: str, exception: Exception) -> None:
+        super().__init__("wrong type.", value_name, str(exception))
+
+
+class ConfigValidationError(ConfigError, ValueError):
+    def __init__(self, value_name: str, cause: str) -> None:
+        super().__init__("invalid value", value_name, cause)
+
+
+class ConfigMissingRequiredValueError(ConfigError, ValueError):
+    def __init__(self, value_name: str) -> None:
+        super().__init__("missing required value.", value_name)
 
 
 def _env_value[ValueT](
@@ -25,12 +42,13 @@ def _env_value[ValueT](
         return None
     try:
         return caster(raw)
-    except ValueError as e:
-        raise ConfigError(f"'{name}' has wrong type") from e
+    except ValueError as err:
+        raise ConfigTypeError(name, err) from err
 
 
 def _env_allowed_chats_ids(environ: Mapping[str, str]) -> list[int]:
-    allowed_chats = environ.get("ARDTG_ALLOWED_CHATS")
+    allowed_chat_id_env = "ARDTG_ALLOWED_CHATS"
+    allowed_chats = environ.get(allowed_chat_id_env)
     if allowed_chats is None or allowed_chats == "":
         return []
 
@@ -38,7 +56,7 @@ def _env_allowed_chats_ids(environ: Mapping[str, str]) -> list[int]:
     try:
         casted_allowed_chats = [int(allowed_chats) for allowed_chats in allowed_chats.split(",")]
     except ValueError as err:
-        raise ConfigError from err
+        raise ConfigTypeError(allowed_chat_id_env, err) from err
 
     return casted_allowed_chats
 
@@ -58,24 +76,24 @@ def _optional_env(name: str, environ: Mapping[str, str]) -> str | None:
 def _required_env(name: str, environ: Mapping[str, str]) -> str:
     value = environ.get(name)
     if value is None or value == "":
-        raise ConfigError(f"'{name}' is required")
+        raise ConfigMissingRequiredValueError(name)
     return value
 
 
 def _validate_url(url: str) -> None:
-    try:
-        parsed = urlparse.urlparse(url)
-        _ = parsed.port  # raise ValueError on invalid port
-    except ValueError as err:
-        raise ConfigError(f"config has invalid url: '{url}' ") from err
+    parsed = urlparse.urlparse(url)
+    _ = parsed.port  # raise ValueError on invalid port
 
     if parsed.scheme not in ("http", "https"):
-        raise ConfigError(f"config has invalid url: '{url}'. must start with http or https scheme")
+        raise ValueError("must start with http or https scheme")
 
 
 def _requred_url(name: str, environ: Mapping[str, str]) -> str:
     url = _required_env(name, environ)
-    _validate_url(url)
+    try:
+        _validate_url(url)
+    except ValueError as err:
+        raise ConfigValidationError(name, str(err)) from err
     return url
 
 
@@ -84,7 +102,7 @@ def _requred_tg_token(name: str, environ: Mapping[str, str]) -> str:
     try:
         _ = validate_token(token)
     except ValueError as err:
-        raise ConfigError from err
+        raise ConfigValidationError(name, str(err)) from err
     return token
 
 
@@ -92,7 +110,10 @@ def _optional_url(name: str, environ: Mapping[str, str]) -> str | None:
     url = _optional_env(name, environ)
     if url is None:
         return None
-    _validate_url(url)
+    try:
+        _validate_url(url)
+    except ValueError as err:
+        raise ConfigValidationError(name, str(err)) from err
     return url
 
 

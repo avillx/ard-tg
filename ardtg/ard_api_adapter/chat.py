@@ -1,6 +1,8 @@
 import json
 from typing import TYPE_CHECKING, Any, Protocol, Self, cast, override
 
+import httpx2
+
 from ardtg.ard_api import models
 from ardtg.domain.chat import (
     NO_IMAGE_URL,
@@ -21,15 +23,13 @@ from ardtg.domain.chat import (
     ToolErrorEvent,
     ToolResultEvent,
 )
-from ardtg.domain.error import AgentAPIError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 
 EXPECTED_OK_STAUS_CODE = 200
 
 if TYPE_CHECKING:
     import logging
     from collections.abc import Iterator, Mapping
-
-    import httpx2
 
     from ardtg.ard_api import Client
     from ardtg.ard_api.types import Unset
@@ -275,6 +275,8 @@ class AgentAPIChatAdapter(Chat):
                 url=self._build_url(session_id),
                 httpx_client=httpx_client,
             )
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"chat: {err}") from err
 

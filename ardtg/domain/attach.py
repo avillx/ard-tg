@@ -1,26 +1,53 @@
 from typing import TYPE_CHECKING, Protocol
 
 from ardtg.domain.contacts import ContactsGetError
+from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
 from ardtg.domain.session import SessionID, SessionSuperfluousSetError
 
 if TYPE_CHECKING:
     import logging
 
 
-class AttachEnsureContactError(Exception):
-    pass
+class AttachError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Attach:", *causes)
 
 
-class AttachIsSuperflousError(Exception):
-    pass
+class AttachEnsureContactError(AttachError):
+    def __init__(self, chat_id: int, exception: Exception) -> None:
+        super().__init__(
+            f"chat_id: '{chat_id}'",
+            "can't ensure contact existence:",
+            str(exception),
+        )
 
 
-class AttachSendMessageError(Exception):
-    pass
+class AttachIsSuperflousError(AttachError, ARDTGBuisnessLogicError):
+    def __init__(self, session_id: str) -> None:
+        super().__init__(
+            f"session_id: '{session_id}'",
+            "already attached session",
+        )
 
 
-class AttachUnknownContactError(Exception):
-    pass
+class AttachSendMessageError(AttachError):
+    def __init__(
+        self,
+        chat_id: int,
+        session_id: str,
+        exception: Exception,
+    ) -> None:
+        super().__init__(
+            f"chat_id: '{chat_id}'",
+            f"session_id: '{session_id}'",
+            "message not sended:",
+            str(exception),
+        )
+
+
+class AttachUnknownContactError(AttachError, ARDTGBuisnessLogicError):
+    def __init__(self, chat_id: int) -> None:
+        super().__init__("contact is unknown:", str(chat_id))
 
 
 class Sender(Protocol):
@@ -67,11 +94,9 @@ class AttachService:
         """
         try:
             if self._contact_checker.is_contact_exist(chat_id):
-                raise AttachUnknownContactError(f"can't attach unknown contact: {chat_id}")
+                raise AttachUnknownContactError(chat_id)
         except ContactsGetError as err:
-            raise AttachEnsureContactError(
-                f"contact checker error, can't ensure contact chat_id: {chat_id}. {err}",
-            ) from err
+            raise AttachEnsureContactError(chat_id, err) from err
 
         try:
             self._session_definer.set_session_id(
@@ -79,26 +104,11 @@ class AttachService:
                 additional_time=await_time,
             )
         except SessionSuperfluousSetError as err:
-            self._logger.error(
-                "attach already attached session. session_id: %s. for chat_id: %s",
-                session_id,
-                chat_id,
-            )
-            raise AttachIsSuperflousError(
-                f"Session attach is superfluous. Messages already received: {err}",
-            ) from err
+            raise AttachIsSuperflousError(session_id) from err
 
         try:
             self._sender.send(chat_id, message)
         except Exception as err:
-            self._logger.error(
-                "send attachment message is failed. session: %s. chat: %s. error: %s",
-                session_id,
-                chat_id,
-                err,
-            )
-            raise AttachSendMessageError(
-                f"gateway has problem. message is not sended: {err}",
-            ) from err
+            raise AttachSendMessageError(chat_id, session_id, err) from err
 
         self._logger.info("session %s attached to chat %s", session_id, chat_id)

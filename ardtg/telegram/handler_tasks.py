@@ -37,7 +37,7 @@ class TasksHandler(MessageHandler, CommandPrompter):
         try:
             task_list = self._task_list_service.get_list()
         except TaskError:
-            _ = bot.send_message(message.chat.id, "⚠️ Agent error: can't get tasks")
+            _ = bot.send_message(message.chat.id, "⚠️ Can't get tasks")
             raise
 
         if len(task_list) <= 0:

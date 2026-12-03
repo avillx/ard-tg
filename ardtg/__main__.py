@@ -10,7 +10,7 @@ if __name__ == "__main__":
     try:
         config = load_config(os.environ)
     except ConfigError as err:
-        raise SystemExit(f"Bad config: {err}") from err
+        raise SystemExit(err) from err
 
     app = build_app(config)
     app.run()

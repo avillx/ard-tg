@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
-from ardtg.domain.error import AgentAPIError
+from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
 from ardtg.domain.session import NO_SESSION
 
 if TYPE_CHECKING:
@@ -19,32 +19,55 @@ ToolSchema = dict[str, Any]  # pyright: ignore[reportExplicitAny]
 NO_IMAGE_URL = sentinel("NO_IMAGE_URL")
 
 
-class HandlerError(Exception):
-    pass
+class ChatError(ARDTGError):
+    def __init__(self, *causes: str) -> None:
+        super().__init__("Chat:", *causes)
 
 
-class StreamError(Exception):
-    pass
+class ChatHandlerError(ChatError):
+    def __init__(self, event: Event, exception: Exception) -> None:
+        super().__init__(
+            "process event failed", f"event: {event.__class__.__name__}", str(exception)
+        )
 
 
-class ChatInterruptionError(Exception):
-    pass
+class ChatUnexpectedEventError(ChatError):
+    def __init__(self, event: Event) -> None:
+        super().__init__("can't process unexpected event.", f"event: {event.__class__.__name__}")
 
 
-class ChatGetSessionError(Exception):
-    pass
+class ChatStreamError(ChatError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("event stream failed.", str(exception))
 
 
-class ChatSuperflousInterruptError(Exception):
-    pass
+class ChatInterruptionError(ChatError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("can't interrupt session.", str(exception))
 
 
-class ChatCantInterruptOnHandlerProblemError(Exception):
-    pass
+class ChatGetSessionError(ChatError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("can't get session.", str(exception))
 
 
-class ChatRunningConsolidationError(Exception):
-    pass
+class ChatSuperflousInterruptError(ChatError, ARDTGBuisnessLogicError):
+    def __init__(self) -> None:
+        super().__init__("chat already is not running")
+
+
+class ChatCantInterruptOnHandlerProblemError(ChatError):
+    def __init__(self, interrupt_exception: Exception, handler_exception: Exception) -> None:
+        super().__init__(
+            "get handler exception. attempt to interrupt chat and then get interruption exception",
+            str(interrupt_exception),
+            str(handler_exception),
+        )
+
+
+class ChatRunningConsolidationError(ChatError, ARDTGBuisnessLogicError):
+    def __init__(self) -> None:
+        super().__init__("consolidation is running")
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,7 +243,7 @@ class Chat(ABC):
         try:
             self._interruptor.interrupt(session_id)
         except Exception as err:
-            raise ChatInterruptionError(f"interruption failed: {err}") from err
+            raise ChatInterruptionError(err) from err
 
     def chat(
         self,
@@ -265,7 +288,7 @@ class Chat(ABC):
             return self._session_statement.get_unexpired_session_id()
         except Exception as err:
             self._logger.error("actual session no recieved. cause: %s", err)
-            raise ChatGetSessionError(f"can't recieve actual session for chat: {err}") from err
+            raise ChatGetSessionError(err) from err
 
     @abstractmethod
     def _run_chat_stream(
@@ -291,7 +314,7 @@ class Chat(ABC):
             )
         except Exception as err:
             self._logger.error("stream error %s", err)
-            raise StreamError(f"chat stream failed: {err}") from err
+            raise ChatStreamError(err) from err
 
     def _run_chat_stream_event_handling(
         self,
@@ -302,24 +325,25 @@ class Chat(ABC):
         for ev in event_stream:
             try:
                 self._handle_event_with_error_wrap(event_handler, ev)
-            except HandlerError as err:
-                self._logger.error("event handling error %s", err)
+            except ChatHandlerError as err:
                 self._interrupt_on_handler_error(session_id, err)
                 raise
 
-    def _interrupt_on_handler_error(self, session_id: SessionID, handler_err: HandlerError) -> None:
+    def _interrupt_on_handler_error(
+        self, session_id: SessionID, handler_err: ChatHandlerError
+    ) -> None:
         try:
             self._interrupt_chat(session_id)
         except ChatInterruptionError as interrupt_err:
             raise ChatCantInterruptOnHandlerProblemError(
-                f"handler failed and chat could not be interrupted: {interrupt_err}. {handler_err}",
+                interrupt_err, handler_err
             ) from interrupt_err
 
     def _handle_event_with_error_wrap(self, handler: EventHandler, event: Event) -> None:
         try:
             self._handle_event(handler, event)
         except Exception as err:
-            raise HandlerError(f"event handling failed: {err}") from err
+            raise ChatHandlerError(event, err) from err
 
     def _handle_event(self, handler: EventHandler, event: Event) -> None:
         match event:
@@ -348,4 +372,4 @@ class Chat(ABC):
                 handler.process_error(event)
 
             case _:
-                raise AgentAPIError(f"unexpected chat event: {type(event)}")
+                raise ChatUnexpectedEventError(event)

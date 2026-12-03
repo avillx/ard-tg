@@ -1,14 +1,17 @@
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from ardtg.domain.error import ARDTGError
+
 if TYPE_CHECKING:
     import logging
 
     from ardtg.domain.session import SessionID
 
 
-class InterruptError(Exception):
-    pass
+class InterruptError(ARDTGError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("Interruption:", str(exception))
 
 
 class Interruptor(ABC):
@@ -29,9 +32,4 @@ class Interruptor(ABC):
         try:
             self._call_interruption(session_id)
         except Exception as err:
-            self._logger.error(
-                "session %s is not interrupted. cause %s",
-                session_id,
-                err,
-            )
-            raise InterruptError(f"interruption failed: {err}") from err
+            raise InterruptError(err) from err

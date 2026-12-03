@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING, override
 
+import httpx2
+
 from ardtg.ard_api.api.mcp import list_mcp_servers
-from ardtg.domain.error import AgentAPIError
+from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.mcp import MCPList
 
 if TYPE_CHECKING:
@@ -25,6 +27,8 @@ class AgentAPIMCPListAdapter(MCPList):
             mcp_servers = list_mcp_servers.sync(
                 client=self._agent_client,
             )
+        except httpx2.ConnectError as err:
+            raise AgentConnectionError(err) from err
         except Exception as err:
             raise AgentAPIError(f"mcp: {err}") from err
 
