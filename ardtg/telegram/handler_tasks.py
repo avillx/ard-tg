@@ -47,9 +47,9 @@ class TasksHandler(MessageHandler, CommandPrompter):
             return
 
         for task in task_list:
-            response = "\n".join(
+            response = "\n\n".join(
                 [
-                    f"**### ♻️ {task.name}",
+                    f"### ♻️ {task.name}",
                     f"**Schedule:** {escape_markdown(task.schedule)}",
                     f"**State:** {'Enabled' if task.active else 'Disabled'}",
                     f"**Execution:** {'Once' if task.oneshot else 'Regular'}",
