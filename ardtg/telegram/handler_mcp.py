@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING, override
 
 import telebot
 import telebot.types as telebot_types
-from telebot.formatting import format_text
 
 from ardtg.domain.mcp import MCPError
 from ardtg.telegram.errors import handle_unexpected_exception
@@ -48,7 +47,7 @@ class MCPHandler(MessageHandler, CommandPrompter):
             _ = bot.send_message(message.chat.id, "⚒️ Has no mcp servers")
             return
 
-        response: str = format_text(
+        response: str = "\n".join(
             [
                 "## ⚒️ MCP servers:",
                 *[f"- {name}" for name in mcp_servers_list],

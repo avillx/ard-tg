@@ -2,7 +2,6 @@ from typing import Protocol, override
 
 import telebot
 import telebot.types as telebot_types
-from telebot.formatting import format_text
 
 from ardtg.domain.profile import (
     DEFAULT_PROFILE,
@@ -62,7 +61,7 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
         )
 
     def _built_message(self, profiles: list[Profile]) -> str:
-        return format_text(
+        return "\n".join(
             "### 👤 Agent profiles:",
             *[
                 f"- **{p.name}**: {p.description}"

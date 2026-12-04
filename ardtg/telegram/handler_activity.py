@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING, override
 
 import telebot
 import telebot.types as telebot_types
-from telebot.formatting import format_text
 
 from ardtg.domain.activity import ActivityError
 from ardtg.telegram.errors import handle_unexpected_exception
@@ -46,7 +45,11 @@ class ActivityHandler(MessageHandler, CommandPrompter):
             _ = bot.send_message(message.chat.id, "🗂 Agent has no activity for today")
             return
 
-        rich_message = telebot_types.InputRichMessage(markdown=format_text(*today_activity, "\n\n"))
+        msg = "\n".join([activity.content for activity in today_activity])
+
+        rich_message = telebot_types.InputRichMessage(
+            markdown=msg,
+        )
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,

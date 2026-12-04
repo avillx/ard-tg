@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, override
 
 import telebot
 import telebot.types as telebot_types
-from telebot.formatting import escape_markdown, format_text
+from telebot.formatting import escape_markdown
 
 from ardtg.domain.task import TaskError
 from ardtg.telegram.errors import handle_unexpected_exception
@@ -47,13 +47,15 @@ class TasksHandler(MessageHandler, CommandPrompter):
             return
 
         for task in task_list:
-            response = format_text(
-                f"**### ♻️ {task.name}",
-                f"**Schedule:** {escape_markdown(task.schedule)}",
-                f"**State:** {'Enabled' if task.active else 'Disabled'}",
-                f"**Execution:** {'Once' if task.oneshot else 'Regular'}",
-                f"**Recipients:** {format_text(*task.recipients, ',')}",
-                f"**Description:** {escape_markdown(task.description)}",
+            response = "\n".join(
+                [
+                    f"**### ♻️ {task.name}",
+                    f"**Schedule:** {escape_markdown(task.schedule)}",
+                    f"**State:** {'Enabled' if task.active else 'Disabled'}",
+                    f"**Execution:** {'Once' if task.oneshot else 'Regular'}",
+                    f"**Recipients:** {','.join(task.recipients)}",
+                    f"**Description:** {escape_markdown(task.description)}",
+                ]
             )
             rich_message_input = telebot_types.InputRichMessage(
                 markdown=response,
