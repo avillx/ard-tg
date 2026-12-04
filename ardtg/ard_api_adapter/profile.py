@@ -3,21 +3,11 @@ from typing import TYPE_CHECKING, override
 import httpx2
 
 from ardtg.ard_api.api.profiles import list_profiles
-from ardtg.ard_api.types import Unset
 from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.profile import Profile, ProfileRepo
 
 if TYPE_CHECKING:
-    from ard_api import models
-
     from ardtg.ard_api import Client
-
-
-def model_to_profile(profile_name: str, profile: models.Profile) -> Profile:
-    return Profile(
-        name=profile_name,
-        description="" if isinstance(profile.description, Unset) else profile.description,
-    )
 
 
 class AgentAPIProfileAdapter(ProfileRepo):
@@ -42,6 +32,9 @@ class AgentAPIProfileAdapter(ProfileRepo):
             raise AgentAPIError("agent respond nothing")
 
         return [
-            model_to_profile(profile_name, profile)
+            Profile(
+                name=profile_name,
+                description=profile.description if isinstance(profile.description, str) else "",
+            )
             for profile_name, profile in resp.additional_properties.items()
         ]
