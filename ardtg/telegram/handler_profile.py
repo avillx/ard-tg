@@ -61,12 +61,14 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
         )
 
     def _built_message(self, profiles: list[Profile]) -> str:
-        return "\n".join(
-            "### 👤 Agent profiles:",
-            *[
-                f"- **{p.name}**: {p.description}"
-                for p in profiles
-                if p.name is not DEFAULT_PROFILE
+        return "\n\n".join(
+            [
+                "### 👤 Agent profiles:",
+                *[
+                    f"- **{p.name}**: {p.description}"
+                    for p in profiles
+                    if p.name is not DEFAULT_PROFILE
+                ],
             ],
         )
 
