@@ -78,23 +78,28 @@ class NiceHTTPServer:
     _logger: logging.Logger
     _get_routes: dict[str, EndpointHandler]
     _post_routes: dict[str, EndpointHandler]
-    _stdlib_server: ThreadingHTTPServer
+    _no_log_routes: list[str]
 
     def __init__(self, logger: logging.Logger) -> None:
         self._logger = logger.getChild("NiceHTTPServer")
         self._get_routes = {}
         self._post_routes = {}
-        self._stdlib_server = self._build_ugly_stdlib_server()
+        self._no_log_routes = []
 
-    def get(self, endpoint: str, handler: EndpointHandler) -> None:
+    def get(self, endpoint: str, handler: EndpointHandler, *, log: bool = True) -> None:
         self._get_routes[endpoint] = handler
+        if not log:
+            self._no_log_routes.append(endpoint)
 
-    def post(self, endpoint: str, handler: EndpointHandler) -> None:
+    def post(self, endpoint: str, handler: EndpointHandler, *, log: bool = True) -> None:
         self._post_routes[endpoint] = handler
+        if not log:
+            self._no_log_routes.append(endpoint)
 
     def serve_forever(self) -> None:
         try:
-            self._stdlib_server.serve_forever()
+            stdlib_server = self._build_ugly_stdlib_server()
+            stdlib_server.serve_forever()
         except Exception as err:
             self._logger.error("serve error: %s", err)
             raise ServeError from err
@@ -103,6 +108,7 @@ class NiceHTTPServer:
         get_routes = self._get_routes
         post_routes = self._post_routes
         logger = self._logger.getChild("HTTPRequestHandler")
+        no_log_routes = self._no_log_routes
 
         class HTTPRequestHandler(BaseHTTPRequestHandler):
             def __init__(self, request, client_address, server) -> None:  # noqa: ANN001 - any way just expose trough
@@ -133,6 +139,8 @@ class NiceHTTPServer:
 
             @override
             def log_message(self, format: str, *args) -> None:  # noqa: ANN002 - stdlib class singature problem
+                if no_log_routes.count(self.path) > 0:
+                    return
                 logger.info(format, *args)
 
         return ThreadingHTTPServer((_SERVER_HOST, _SERVER_PORT), HTTPRequestHandler)

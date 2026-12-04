@@ -69,7 +69,7 @@ class BotApp:
 
         # routes
         self._http_server.get("/contacts", ContactsHandler(contact_storage, logger))
-        self._http_server.get("/health", HealthHandler())
+        self._http_server.get("/health", HealthHandler(), log=False)
         self._http_server.post("/attach", AttachSessionHandler(attacher, logger))
         if webhook_url is not None:
             webhook_path = f"/bot/{secrets.token_hex(16)}"
