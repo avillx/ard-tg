@@ -1,9 +1,7 @@
-name: Docker Image CI
+name: Image CI
 
 on:
   push:
-    branches: ["main"]
-  pull_request:
     branches: ["main"]
 
 jobs:
@@ -25,26 +23,6 @@ jobs:
       - name: ty
         run: ty check .
 
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Login to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and Push
-        run: |
-          docker build -t ghcr.io/${{ github.repository_owner }}/ard-tg:latest .
-          docker push ghcr.io/${{ github.repository_owner }}/ard-tg:latest
-
   test:
     runs-on: ubuntu-latest
     steps:
@@ -60,3 +38,43 @@ jobs:
 
       - name: Run tests
         run: pytest -q
+
+  release-please:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v4
+        with:
+          release-type: python
+        
+  build:
+    needs: [release-please, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: prep
+        run: echo "build_id=${GITHUB_REF_NAME}-${GITHUB_SHA::8}-$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ steps.prep.outputs.build_id }}
+            ${{ needs.release-please.outputs.release_created == 'true' && format('ghcr.io/{0}:{1}', github.repository, needs.release-please.outputs.tag_name) || '' }}
