@@ -14,7 +14,7 @@ from ardtg.domain.chat import (
     ContentPart,
     Tool,
 )
-from ardtg.storage.filestorage import StorageError
+from ardtg.storage.filestorage import FileStorageError
 from ardtg.telegram.attachments import Attachment, AttachmentError, extract_attachments
 from ardtg.telegram.chat_event_handler import TelegramEventHandler
 from ardtg.telegram.errors import TelegramHandlerError, get_error_message
@@ -35,7 +35,7 @@ ERROR_MESSAGES: dict[type, str] = {
     "Agent is not interrupt",
     ChatHandlerError: "⚠️ Can't handle agent event. Agent has been interrupted",
     ChatStreamError: "⚠️ Can't run chat with agent",
-    StorageError: "⚠️ Can't save attachment, agent gateway problem, not telegram",
+    FileStorageError: "⚠️ Can't save attachment, agent gateway problem, not telegram",
     AttachmentError: "⚠️ Can't get attachment, telegram problem",
     Exception: "⚠️ Unexpected problem",
 }
