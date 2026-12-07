@@ -1,10 +1,11 @@
-name: Image CI
+name: Image Release CI
 
 on:
   push:
     branches: ["main"]
 
 jobs:
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -33,13 +34,13 @@ jobs:
           python-version: "3.15"
 
       - name: Install dependencies
-        run: |
-          pip install -e ".[dev]"
+        run: pip install -e ".[dev]"
 
       - name: Run tests
         run: pytest -q
 
   release-please:
+    needs: [test, lint]
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     permissions:
@@ -53,9 +54,9 @@ jobs:
         uses: googleapis/release-please-action@v4
         with:
           release-type: python
-        
+
   build:
-    needs: [release-please, test]
+    needs: [release-please]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,4 +79,3 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.prep.outputs.build_id }}
             ${{ needs.release-please.outputs.release_created == 'true' && format('ghcr.io/{0}:{1}', github.repository, needs.release-please.outputs.tag_name) || '' }}
-

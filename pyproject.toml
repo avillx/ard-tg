@@ -103,15 +103,10 @@ python-version = "3.15"
 python = "/usr/local/bin/python3.15"
 root = ["."]
 extra-paths = [
-    "/home/vscode/.local/lib/python3.15/site-packages",
+    "$HOME/.local/lib/python3.15/site-packages",
 ]
 
-# [tool.ty.analysis]
-# replace-imports-with-any = [
-#     "ardtg.ard_api.**",
-# ]
 [tool.ty.src]
-# include = ["ardtg"]
 exclude = [
     "ardtg/ard_api/**",
     "tests",
