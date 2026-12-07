@@ -1,10 +1,28 @@
 {
 	"name": "ard-tg-devcontainer",
-	"image": "mcr.microsoft.com/devcontainers/python:3.15-trixie",
+  "build": {
+    "dockerfile": "./dockerfile",
+    "context": "."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": "true",
+      "username": "dev",
+      "userUid": "1000",
+      "userGid": "1000",
+      "upgradePackages": "true"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/git:1": {
+      "version": "latest",
+      "ppa": "false"
+    }
+  },
+  "remoteUser": "dev",
   "postCreateCommand": [
     "python3","-m","pip","install","-e",".[dev]"
   ],
   "containerEnv": {
-    "PYTHONPYCACHEPREFIX": "/home/vscode/.cache/pycache"
+    "PYTHONPYCACHEPREFIX": "$HOME/.cache/pycache"
   },
 }

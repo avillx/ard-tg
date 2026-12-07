@@ -101,9 +101,6 @@ docstring-code-line-length = 88
 [tool.ty.environment]
 python-version = "3.15"
 root = ["."]
-extra-paths = [
-    "$HOME/.local/lib/python3.15/site-packages",
-]
 
 [tool.ty.src]
 exclude = [
