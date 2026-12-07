@@ -146,7 +146,6 @@ class SessionService:
                 or self._profile_name != selected_profile
             ):
                 self._actual_session = self._new_session()
-                return self._actual_session
 
             self._last_update = self._time.now()
             self._additional_time = 0.0
