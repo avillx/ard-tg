@@ -78,3 +78,4 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.prep.outputs.build_id }}
             ${{ needs.release-please.outputs.release_created == 'true' && format('ghcr.io/{0}:{1}', github.repository, needs.release-please.outputs.tag_name) || '' }}
+
