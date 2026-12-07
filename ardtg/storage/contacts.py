@@ -2,11 +2,18 @@ import json
 from typing import TYPE_CHECKING, Any, cast, override
 
 from ardtg.domain.contacts import Contact, ContactRepo
+from ardtg.domain.error import ARDTGError
+from ardtg.storage.filestorage import FileStorageError, FileStorageNotFoundError
 
 if TYPE_CHECKING:
     from ardtg.storage.filestorage import Storage
 
 _CONTACTS_FILE = "contacts.json"
+
+
+class ContactJSONStorageError(ARDTGError):
+    def __init__(self, exception: Exception) -> None:
+        super().__init__("Contact json file error", str(exception))
 
 
 class ContactJSONStorage(ContactRepo):
@@ -22,8 +29,10 @@ class ContactJSONStorage(ContactRepo):
             data = self._storage.get(_CONTACTS_FILE)
             contacts_raw = json.loads(data)  # pyright: ignore[reportAny]
             contacts_list: list[Contact] = _parse_contacts(contacts_raw)
-        except FileNotFoundError:
+        except FileStorageNotFoundError:
             return []
+        except FileStorageError as err:
+            raise ContactJSONStorageError(err) from err
 
         return contacts_list
 
@@ -31,7 +40,10 @@ class ContactJSONStorage(ContactRepo):
     def save_contacts(self, contacts: list[Contact]) -> None:
         serialized = [c.to_dict() for c in contacts]
         encoded_contacts = json.dumps(serialized).encode()
-        self._storage.save(_CONTACTS_FILE, encoded_contacts)
+        try:
+            self._storage.save(_CONTACTS_FILE, encoded_contacts)
+        except FileStorageError as err:
+            raise ContactJSONStorageError(err) from err
 
 
 def _parse_contact(raw: object) -> Contact:
