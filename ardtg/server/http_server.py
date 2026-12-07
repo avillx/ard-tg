@@ -54,7 +54,7 @@ class JSONResponse(Response):
 
     @override
     def send(self, hanlder: BaseHTTPRequestHandler) -> None:
-        response_body = json.dumps(self._content).encode("utf-8")
+        response_body = json.dumps(self._content).encode()
 
         hanlder.send_response(self._code)
         hanlder.send_header("Content-type", "application/json")

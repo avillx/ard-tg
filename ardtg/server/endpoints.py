@@ -196,7 +196,8 @@ class ContactsHandler(EndpointHandler):
     @override
     def handle(self, headers: Message[str, str], body: bytes) -> Response:
         contacts = self._contact_storage.get_contacts()
-        return JSONResponse(HTTP_STATUS_OK, {"contacts": contacts})
+        serialized = [c.to_dict() for c in contacts]
+        return JSONResponse(HTTP_STATUS_OK, {"contacts": serialized})
 
 
 class HealthHandler(EndpointHandler):
