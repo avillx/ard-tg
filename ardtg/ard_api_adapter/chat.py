@@ -42,7 +42,7 @@ _DEFAULT_CHAT_STREAM_TIMEOUT = 10000
 
 class EventType(Protocol):
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any], /) -> Self: ...  # pyright: ignore[reportExplicitAny]
+    def from_dict(cls, data: Mapping[str, Any], /) -> Self: ...
 
 
 class UnexpectedStreamStatusCodeError(Exception):
@@ -62,18 +62,18 @@ _EVENT_TYPE_MAP: dict[str, type[EventType]] = {
 
 def cast_data_to_event(data: str) -> EventType:
     raw_str = data.removeprefix("data: ")
-    event_dict = json.loads(raw_str)  # pyright: ignore[reportAny]
-    event_type_name: str = event_dict.get("type")  # pyright: ignore[reportAny]
+    event_dict = json.loads(raw_str)
+    event_type_name: str = event_dict.get("type")
     event_type = _EVENT_TYPE_MAP.get(event_type_name)
     if event_type is None:
         raise ValueError(f"unknown result type {event_type_name}")
-    return event_type.from_dict(event_dict)  # pyright: ignore[reportAny]
+    return event_type.from_dict(event_dict)
 
 
 def cast_data_to_error(data: str) -> EventType:
     raw_str = data.removeprefix("error: ")
-    error_dict = json.loads(raw_str)  # pyright: ignore[reportAny]
-    return models.Error.from_dict(error_dict)  # pyright: ignore[reportAny]
+    error_dict = json.loads(raw_str)
+    return models.Error.from_dict(error_dict)
 
 
 class StopStream:
