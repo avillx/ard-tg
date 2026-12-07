@@ -93,7 +93,7 @@ class AttachService:
             AttachSendMessageError: If session attached but user not recieve message.
         """
         try:
-            if self._contact_checker.is_contact_exist(chat_id):
+            if not self._contact_checker.is_contact_exist(chat_id):
                 raise AttachUnknownContactError(chat_id)
         except ContactsGetError as err:
             raise AttachEnsureContactError(chat_id, err) from err
