@@ -1,5 +1,4 @@
 import logging
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import telebot
@@ -14,15 +13,16 @@ from ardtg.ard_api_adapter.profile import AgentAPIProfileAdapter
 from ardtg.ard_api_adapter.session import AgentAPINewSessionAdapter
 from ardtg.ard_api_adapter.task import AgentAPITaskListAdapter
 from ardtg.ard_api_adapter.tool import AgentAPIToolExecutorAdapter
-from ardtg.build.app import BotApp, PlaceholderNotifier
+from ardtg.build.runtime import AppRuntime, PlaceholderNotifier
 from ardtg.domain.activity import TodayActivity
 from ardtg.domain.attach import AttachService
 from ardtg.domain.consolidation import ConsolidatorStatus
 from ardtg.domain.contacts import ContactService
 from ardtg.domain.profile import ProfileService
 from ardtg.domain.session import SessionService, SystemTime
+from ardtg.server.ardtg_server import ARDTGHTTPServer
 from ardtg.storage.contacts import ContactJSONStorage
-from ardtg.storage.filestorage import FileStorage
+from ardtg.storage.filestorage import FileStorage, resolve_repo_folder_path, resolve_tmp_path
 from ardtg.telegram.exception_handler import TelebotExceptionHandler
 from ardtg.telegram.handler_activity import ActivityHandler
 from ardtg.telegram.handler_consolidation import ConsolidationHandler
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from ardtg.telegram.handler_general_message import TelegramToolFactory
 
 
-def build_app(cfg: Config) -> BotApp:
+def build_app_runtime(cfg: Config) -> AppRuntime:
 
     logger = logging.getLogger("App")
 
@@ -68,13 +68,13 @@ def build_app(cfg: Config) -> BotApp:
         ),
     )
 
-    contacts_file_storage = FileStorage(
+    ardtg_repos_folder = FileStorage(
+        storage_path=resolve_repo_folder_path(cfg.agent_datapath),
         logger=logger,
-        storage_path=cfg.file_storage_path,
     )
 
     contact_service = ContactService(
-        repo=ContactJSONStorage(_storage=contacts_file_storage),
+        repo=ContactJSONStorage(_storage=ardtg_repos_folder),
         logger=logger,
     )
 
@@ -121,7 +121,7 @@ def build_app(cfg: Config) -> BotApp:
 
     user_attachments_storage = FileStorage(
         logger=logger,
-        storage_path=str(Path(cfg.agent_datapath) / "tmp"),
+        storage_path=resolve_tmp_path(cfg.agent_datapath),
     )
 
     # the chat and the consolidator need each other's status, the glue object
@@ -225,12 +225,18 @@ def build_app(cfg: Config) -> BotApp:
             logger=logger,
         )
 
-    return BotApp(
+    ardtg_http_server = ARDTGHTTPServer(cfg.webhook_url, logger)
+    ardtg_http_server.init_routes(
         attacher=attachment_service,
+        bot=bot,
         contact_storage=contact_service,
+    )
+
+    return AppRuntime(
+        server=ardtg_http_server,
         telegram_service=telegram_service,
+        ardtg_repos_folder=ardtg_repos_folder,
         notifier=notifier,
-        webhook_url=cfg.webhook_url,
         bot=bot,
         logger=logger,
     )

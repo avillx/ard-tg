@@ -122,7 +122,6 @@ class Config:
     telegram_token: str
     agent_url: str
     agent_datapath: str
-    file_storage_path: str
     webhook_url: str | None
     sticker_pack: str | None
     notify_chat_id: int | None
@@ -135,7 +134,6 @@ def load_config(environ: Mapping[str, str]) -> Config:
         telegram_token=_requred_tg_token("ARDTG_TELEGRAM_TOKEN", environ),
         agent_url=_requred_url("ARDTG_AGENT_URL", environ),
         agent_datapath=_required_env("ARDTG_AGENT_DATAPATH", environ),
-        file_storage_path=_required_env("ARDTG_FILESTORAGE_PATH", environ),
         webhook_url=_optional_url("ARDTG_WEBHOOK_URL", environ),
         sticker_pack=_optional_env("ARDTG_STICKER_PACK", environ),
         notify_chat_id=_env_value("ARDTG_NOTIFY_CHAT_ID", int, environ),

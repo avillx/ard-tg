@@ -6,6 +6,13 @@ if TYPE_CHECKING:
     import logging
 
 
+README_FILE_NAME = "README.md"
+README_FOR_AGENT = """## ARD-TG
+
+This folder used for serve gateway internal files.
+Data do not edit it if you not sure what are you doing."""
+
+
 class StorageError(Exception):
     _details: str
 
@@ -67,3 +74,18 @@ class FileStorage(Storage):
 
         self._logger.info("readed %s", path)
         return data
+
+
+def resolve_repo_folder_path(agent_folder: str) -> str:
+    return str(Path(agent_folder) / "repos" / "telegram")
+
+
+def resolve_tmp_path(agent_folder: str) -> str:
+    return str(Path(agent_folder) / "tmp")
+
+
+def create_readme_in_storage(file_storage: FileStorage) -> None:
+    file_storage.save(
+        file_path=README_FILE_NAME,
+        data=README_FOR_AGENT.encode(),
+    )

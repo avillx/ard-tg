@@ -52,17 +52,14 @@ Special skill for _ARD_ for this gateway
 
 ## Files
 
-Gateway keeps its files in two folders, each one is set by its own environment variable.
-
-Gateway storage folder specifies via `ARDTG_FILESTORAGE_PATH` variable:
-- `contacts.json` stores user contacts (all users whenever sent message to agent add to contacts)
-
 Agent data folder specifies via `ARDTG_AGENT_DATAPATH` variable. It must match the agent
   working directory, because the gateway passes relative `tmp/...` paths to the agent:
 - `tmp/` folder for files that was sent by user to agent
   (photos, audio, video, video notes, documents, voice messages, etc...)
   All messages sent to agent goes to this path, path to saved file passed to agent in message text.
 - `skills/` folder with skills of this gateway, copied here on startup so the agent can use them
+- `repos/telegram/contacts.json` stores user contacts (all users whenever sent message to agent add to contacts)
+- `repos/telegram/README.md` explain for agent purpose of `repos/telegram`. 
 
 
 ## Configuration
@@ -72,7 +69,6 @@ All configs provides via this envirement variables:
 - `ARDTG_AGENT_URL` *required* - address of agent server
 - `ARDTG_AGENT_DATAPATH` *required* - path to agent folder for store message attachments
   (videos, photos, voice, docs, etc...) and gateway skills, must match the agent working directory
-- `ARDTG_FILESTORAGE_PATH` *required* - path to folder for store gateway files (`contacts.json`)
 - `ARDTG_SESSION_LIFE_TIME` *optional* - time in seconds before dropping session. `default - 600 (10min)`
 - `ARDTG_STICKER_PACK` *optional* - name of sticker pack for agent usage
   Agent has no `send_sticker` tool if sticker pack is not defined
@@ -113,7 +109,7 @@ Example:
 ## Contacts
 
 All users whenever sent message to agents add to contacts
-Contacts stores in `contacts.json` in selected storage path
+Contacts stores in `contacts.json` in agent folder
 It can be taken by `GET /contacts` endpoint
 
 Return:
@@ -135,8 +131,8 @@ API generated with `openapi-python-client` from this [Specification](./agent-api
 
 ## Stack
 
-- Python
-- httpx
+- Python3.15
+- httpx2
 - pytelegrambotapi
 - Pydantic
 

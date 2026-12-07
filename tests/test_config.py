@@ -11,7 +11,6 @@ def vaild_env_config() -> Mapping[str, str]:
         "ARDTG_TELEGRAM_TOKEN": "99999:sk-test-token",
         "ARDTG_AGENT_URL": "http://agent.my:8000",
         "ARDTG_AGENT_DATAPATH": "/any/path",
-        "ARDTG_FILESTORAGE_PATH": "/any/path",
         "ARDTG_WEBHOOK_URL": "https://my.domain",
         "ARDTG_STICKER_PACK": "sticker_pack",
         "ARDTG_NOTIFY_CHAT_ID": "100",
@@ -26,7 +25,6 @@ def invaild_env_bad_token_config() -> Mapping[str, str]:
         "ARDTG_TELEGRAM_TOKEN": "sk-test-token",
         "ARDTG_AGENT_URL": "http://agent.my:8000",
         "ARDTG_AGENT_DATAPATH": "/any/path",
-        "ARDTG_FILESTORAGE_PATH": "/any/path",
         "ARDTG_WEBHOOK_URL": "https://my.domain",
         "ARDTG_STICKER_PACK": "sticker_pack",
         "ARDTG_NOTIFY_CHAT_ID": "100",
@@ -41,7 +39,6 @@ def invaild_urls_env_config() -> Mapping[str, str]:
         "ARDTG_TELEGRAM_TOKEN": "99999:sk-test-token",
         "ARDTG_AGENT_URL": "agent.my:8000",
         "ARDTG_AGENT_DATAPATH": "/any/path",
-        "ARDTG_FILESTORAGE_PATH": "/any/path",
         "ARDTG_WEBHOOK_URL": "my.domain",
         "ARDTG_STICKER_PACK": "sticker_pack",
         "ARDTG_NOTIFY_CHAT_ID": "100",
@@ -56,7 +53,6 @@ def invaild_int_env_config() -> Mapping[str, str]:
         "ARDTG_TELEGRAM_TOKEN": "99999:sk-test-token",
         "ARDTG_AGENT_URL": "http://agent.my:8000",
         "ARDTG_AGENT_DATAPATH": "/any/path",
-        "ARDTG_FILESTORAGE_PATH": "/any/path",
         "ARDTG_WEBHOOK_URL": "https://my.domain",
         "ARDTG_STICKER_PACK": "sticker_pack",
         "ARDTG_NOTIFY_CHAT_ID": "xxx",
@@ -69,7 +65,6 @@ def invaild_int_env_config() -> Mapping[str, str]:
 def invaild_with_no_required_env_config() -> Mapping[str, str]:
     return {
         "ARDTG_AGENT_DATAPATH": "/any/path",
-        "ARDTG_FILESTORAGE_PATH": "/any/path",
         "ARDTG_WEBHOOK_URL": "https://my.domain",
     }
 
