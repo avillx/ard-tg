@@ -1,8 +1,10 @@
-name: Image Release CI
+name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
+      - dev
 
 jobs:
 
@@ -11,7 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set Up python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.15"
 
@@ -21,7 +24,7 @@ jobs:
       - name: Ruff
         run: ruff check .
 
-      - name: ty
+      - name: Ty
         run: ty check .
 
   test:
@@ -29,7 +32,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set Up python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.15"
 
@@ -39,43 +43,35 @@ jobs:
       - name: Run tests
         run: pytest -q
 
-  release-please:
+  build-push:
     needs: [test, lint]
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push'
-    permissions:
-      contents: write
-      pull-requests: write
-    outputs:
-      release_created: ${{ steps.rp.outputs.release_created }}
-      tag_name: ${{ steps.rp.outputs.tag_name }}
-    steps:
-      - id: rp
-        uses: googleapis/release-please-action@v4
-        with:
-          release-type: python
-
-  build:
-    needs: [release-please]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+
+      - name: Generate build ID
+        id: prep
+        run: |
+            branch=${GITHUB_REF##*/}
+            sha=${GITHUB_SHA::8}
+            ts=$(date +%s)
+            echo "::set-output name=BUILD_ID::${branch}-${sha}-${ts}"
+
+      - name: Login in GHCR
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - id: prep
-        run: echo "build_id=${GITHUB_REF_NAME}-${GITHUB_SHA::8}-$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/build-push-action@v6
+      - name: Build and publish container image
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
+          file: ./dockerfile
           tags: |
-            ghcr.io/${{ github.repository }}:${{ steps.prep.outputs.build_id }}
-            ${{ needs.release-please.outputs.release_created == 'true' && format('ghcr.io/{0}:{1}', github.repository, needs.release-please.outputs.tag_name) || '' }}
+            ghcr.io/${{ github.repository }}:${{ steps.prep.outputs.BUILD_ID }}
