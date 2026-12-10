@@ -119,7 +119,6 @@ class SessionService:
 
             self._actual_session = NO_SESSION
             self._additional_time = 0.0
-            self._life_time = 0.0
             self._logger.info("session: '%s' droped", actual_sess)
 
     def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None:
@@ -153,8 +152,8 @@ class SessionService:
 
     def _is_session_expires(self) -> bool:
         now = self._time.now()
-        idle_time = now - (self._additional_time + self._last_update)
-        return idle_time > self._life_time
+        idle_time = now - self._last_update
+        return idle_time > (self._life_time + self._additional_time)
 
     def _new_session(self) -> SessionID:
         self._logger.info("new session requested")
