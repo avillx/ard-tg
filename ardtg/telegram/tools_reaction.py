@@ -125,7 +125,7 @@ class SetReactionTool(Tool):
 
         e = args.get("emoji")
         if not isinstance(e, str) or e == "":
-            return "emoji is required"
+            return "Emoji is required"
 
         if EMOJI_LIST.count(e) == 0:
             return f"Unsupproted reaction: {e}. Choose one from enum"
@@ -139,6 +139,6 @@ class SetReactionTool(Tool):
                 is_big=True,
             )
         except Exception as err:
-            raise ToolExecutionError("file not sended.", str(err)) from err
+            raise ToolExecutionError("Reaction is not setted.", str(err)) from err
 
-        return "sended"
+        return "Reaction setted on user message"
