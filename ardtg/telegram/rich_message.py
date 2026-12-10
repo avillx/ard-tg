@@ -50,7 +50,11 @@ class RichMessage:
 
     def _send_reduced_steps(self) -> None:
         draft = "\n\n".join(self._text_drafts)
-        self._send_draft(draft)
+        text = draft.strip()
+        if text == "":
+            # nothing to send
+            return
+        self._send_draft(text)
 
     def _send_draft(self, text: str) -> None:
         rich_message = telebot_types.InputRichMessage(
@@ -63,7 +67,7 @@ class RichMessage:
                 rich_message=rich_message,
             )
         except Exception as err:
-            raise SendDraftError(f"cause when sending rich message dreaft: {err}") from err
+            raise SendDraftError(f"cause when sending rich message draft: {err}") from err
 
     def send_final_message(self, text: str | None = None) -> None:
         if self._is_finally_sended:
@@ -71,13 +75,14 @@ class RichMessage:
 
         if text is None:
             text = self._last_agent_text
+
         if text == "":
             # Is a decigion, when agent want to say nothing: in case user recieve "..." draft
             # and after timeout draft expires, this because telegram has no api to immideately
             # delete message draft
             self._send_draft("...")
         else:
-            self._send_with_fallback(text)
+            self._send_with_fallback(text.strip())
 
         self._is_finally_sended = True
 
