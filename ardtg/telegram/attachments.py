@@ -12,6 +12,21 @@ class AttachmentError(ARDTGError):
         super().__init__("Telegram Attachments:", cause)
 
 
+class AttachmentTooBigFileError(AttachmentError):
+    def __init__(self) -> None:
+        super().__init__("file is too big")
+
+
+class AttachmentNoFileSizeError(AttachmentError):
+    def __init__(self) -> None:
+        super().__init__("attachment has no file size")
+
+
+class AttachmentNoFilePathError(AttachmentError):
+    def __init__(self) -> None:
+        super().__init__("no file_path in telegram, can't download bytes")
+
+
 class Attachment:
     _bot: telebot.TeleBot
     _file_id: str
@@ -47,17 +62,29 @@ class Attachment:
         """
         if self._bytes is None:
             file_info = self._get_file_info()
+            if file_info.file_size is None:
+                raise AttachmentNoFileSizeError
+            if _is_greather_than_limit(file_info.file_size):
+                raise AttachmentTooBigFileError
             if file_info.file_path is None:
-                raise AttachmentError("file_info has no file_path, can't download bytes")
-            self._bytes = self._bot.download_file(file_info.file_path)
+                raise AttachmentNoFilePathError
+            try:
+                self._bytes = self._bot.download_file(file_info.file_path)
+            except Exception as err:
+                # cause pytelebot anyway has shitty typing
+                # so error types not exception
+                raise AttachmentError(str(err)) from err
 
         return self._bytes
+
+    # def size() -> int:
+    #     self
 
     def get_file_name(self) -> str:
         """Get detailed file info and builds unique file name with file extension"""
         file_info = self._get_file_info()
         if file_info.file_path is None:
-            raise AttachmentError("file_info has no file_path")
+            raise AttachmentNoFilePathError
 
         ext = file_info.file_path.split(".")[-1]
 
@@ -66,9 +93,15 @@ class Attachment:
     def _get_file_info(self) -> telebot_types.File:
         """Get file info from telegram"""
         if self._file_info is None:
-            file_info = self._bot.get_file(self._file_id)
+            try:
+                file_info = self._bot.get_file(self._file_id)
+            except Exception as err:
+                if _is_file_too_big_error(err):
+                    raise AttachmentTooBigFileError from err
+
+                raise AttachmentError(str(err)) from err
             if file_info.file_path is None:
-                raise AttachmentError("telegram return no path to file")
+                raise AttachmentNoFilePathError
             self._file_info = file_info
 
         return self._file_info
@@ -97,3 +130,16 @@ def extract_attachments(bot: telebot.TeleBot, msg: telebot_types.Message) -> lis
         attachments.append(Attachment(bot, msg.voice))
 
     return attachments
+
+
+def _is_greather_than_limit(size: int) -> bool:
+    return size > 20 * pow(1024, 2)  # 20mb
+
+
+def _is_file_too_big_error(exception: Exception) -> bool:
+    """Detect too big error in exception
+
+    The reason of this crap exist is a shitty typing in pytelebot.
+    Library return ApiHTTPException. No chance catch this exception by current error types.
+    """
+    return str(exception).find("file is too big") > 0
