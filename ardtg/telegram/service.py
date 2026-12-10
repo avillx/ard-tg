@@ -14,8 +14,10 @@ You receive user messages from the messenger `Telegram`. Markdown is fully suppo
 - If a response does not require additional user context, respond rateably
 - If you receive a sticker, you can send a sticker back
 - When the conversation seems exhausted you can:
-    send a reaction and stay quiet, approve with a sticker and stay quiet,
-    or just "ok" or a standalone emoji.
+  send a reaction and stay quiet, approve with a sticker and stay quiet,
+  or just "ok" or a standalone emoji.
+- When you have a huge report or article-like message
+  prefer to present it as a separate markdown artifact and send it as a document
 - The user already receives all your output as Telegram messages
 """
 
@@ -32,18 +34,6 @@ class TelegramHandler(ABC):
     @abstractmethod
     def register_on(self, bot: telebot.TeleBot) -> None:
         pass
-
-
-# class MessageHandler(BasicHandler, ABC):
-#     @abstractmethod
-#     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
-#         pass
-#
-#
-# class CallBackQueryHandler(BasicHandler, ABC):
-#     @abstractmethod
-#     def handle(self, call: telebot_types.CallbackQuery, bot: telebot.TeleBot) -> None:
-#         pass
 
 
 class CommandPrompter(ABC):
