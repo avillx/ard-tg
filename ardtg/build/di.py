@@ -39,7 +39,7 @@ from ardtg.telegram.middleware import (
 )
 from ardtg.telegram.notifier import StatusTelegramNotifier
 from ardtg.telegram.sender import TelegramMessangeSenderBot
-from ardtg.telegram.service import TELEGRAM_GUIDE, BasicHandler, TelegramService
+from ardtg.telegram.service import TELEGRAM_GUIDE, TelegramHandler, TelegramService
 from ardtg.telegram.stickers import StickerToolsFactory
 from ardtg.telegram.tools import FSToolsFactory
 
@@ -179,7 +179,7 @@ def build_app_runtime(cfg: Config) -> AppRuntime:
             ),
         )
 
-    telegram_handlers: list[BasicHandler] = [
+    telegram_handlers: list[TelegramHandler] = [
         InterruptHandler(interruptor=chat),
         TasksHandler(task_list_service=tasks_list),
         MCPHandler(mcp_list=mcp_repo),

@@ -23,6 +23,6 @@
     "python3","-m","pip","install","-e",".[dev]"
   ],
   "containerEnv": {
-    "PYTHONPYCACHEPREFIX": "$HOME/.cache/pycache"
+    "PYTHONPYCACHEPREFIX": ".cache/pycache"
   },
 }
