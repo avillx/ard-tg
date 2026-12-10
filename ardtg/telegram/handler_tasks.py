@@ -6,7 +6,7 @@ from telebot.formatting import escape_markdown
 
 from ardtg.domain.task import TaskError
 from ardtg.telegram.errors import handle_unexpected_exception
-from ardtg.telegram.service import CommandPrompter, MessageHandler
+from ardtg.telegram.service import CommandPrompter, TelegramHandler
 
 if TYPE_CHECKING:
     from ardtg.domain.task import TasksListService
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 _COMMAND = "tasks"
 
 
-class TasksHandler(MessageHandler, CommandPrompter):
+class TasksHandler(TelegramHandler, CommandPrompter):
     """Handle fetch of the actual tasks config
 
     Expect call from `/tasks` command
@@ -33,7 +33,6 @@ class TasksHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-    @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             task_list = self._task_list_service.get_list()

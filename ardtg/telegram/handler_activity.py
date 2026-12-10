@@ -5,7 +5,7 @@ import telebot.types as telebot_types
 
 from ardtg.domain.activity import ActivityError
 from ardtg.telegram.errors import handle_unexpected_exception
-from ardtg.telegram.service import CommandPrompter, MessageHandler
+from ardtg.telegram.service import CommandPrompter, TelegramHandler
 
 if TYPE_CHECKING:
     from ardtg.domain.activity import TodayActivity
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 _COMMAND = "activity"
 
 
-class ActivityHandler(MessageHandler, CommandPrompter):
+class ActivityHandler(TelegramHandler, CommandPrompter):
     """Handle fetch of recent agent activity, if any
 
     Expect call from `/activity` command
@@ -32,7 +32,6 @@ class ActivityHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-    @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         try:
             today_activity = self._today_activity.get_today_activity()

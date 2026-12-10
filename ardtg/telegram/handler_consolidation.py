@@ -13,7 +13,7 @@ from ardtg.domain.consolidation import (
 )
 from ardtg.telegram.errors import TelegramHandlerError, get_error_message
 from ardtg.telegram.rich_message import RichMessage
-from ardtg.telegram.service import CommandPrompter, MessageHandler
+from ardtg.telegram.service import CommandPrompter, TelegramHandler
 from ardtg.telegram.typing_action import TypingAction
 
 if TYPE_CHECKING:
@@ -48,7 +48,7 @@ class TelegramConsolidationEventHandler(ConsolidationEventHandler):
         self._rich_message.extend_draft(f"⚠️ Consolidator error: {err.cause}")
 
 
-class ConsolidationHandler(MessageHandler, CommandPrompter):
+class ConsolidationHandler(TelegramHandler, CommandPrompter):
     """Handle requests for consolidation
 
     Expect call from `/consolidate` command
@@ -69,7 +69,6 @@ class ConsolidationHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-    @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
         rich_message = RichMessage(
             chat_id=message.chat.id,

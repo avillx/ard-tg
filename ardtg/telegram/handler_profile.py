@@ -12,9 +12,8 @@ from ardtg.domain.profile import (
 )
 from ardtg.telegram.errors import handle_unexpected_exception
 from ardtg.telegram.service import (
-    CallBackQueryHandler,
     CommandPrompter,
-    MessageHandler,
+    TelegramHandler,
 )
 
 BUTTON_PREFIX = "profile"
@@ -29,7 +28,7 @@ class ProfileList(Protocol):
     def all_profiles(self) -> list[Profile]: ...
 
 
-class ShowProfileHandler(MessageHandler, CommandPrompter):
+class ShowProfileHandler(TelegramHandler, CommandPrompter):
     _profile_list: ProfileList
 
     def __init__(self, profile_list: ProfileList) -> None:
@@ -43,7 +42,6 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-    @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
 
         try:
@@ -79,7 +77,7 @@ class ShowProfileHandler(MessageHandler, CommandPrompter):
         )
 
 
-class SetProfileHandler(CallBackQueryHandler):
+class SetProfileHandler(TelegramHandler):
     """Handle interrupt of the current session and drop it
 
     Expect call from `/new` command
@@ -108,7 +106,6 @@ class SetProfileHandler(CallBackQueryHandler):
             pass_bot=True,
         )
 
-    @override
     def handle(self, call: telebot_types.CallbackQuery, bot: telebot.TeleBot) -> None:
         if not isinstance(call.data, str):
             raise TypeError("expected string in callbackdata")

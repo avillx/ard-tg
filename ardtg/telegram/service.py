@@ -12,7 +12,7 @@ You recieve user messages from messanger `Telegram`. markdown has fully support.
 """
 
 
-class BasicHandler(ABC):
+class TelegramHandler(ABC):
     """Telegram route handler.
 
     Owns its update route and knows how to register it on a bot. Dependencies are
@@ -24,16 +24,16 @@ class BasicHandler(ABC):
         pass
 
 
-class MessageHandler(BasicHandler, ABC):
-    @abstractmethod
-    def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
-        pass
-
-
-class CallBackQueryHandler(BasicHandler, ABC):
-    @abstractmethod
-    def handle(self, call: telebot_types.CallbackQuery, bot: telebot.TeleBot) -> None:
-        pass
+# class MessageHandler(BasicHandler, ABC):
+#     @abstractmethod
+#     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
+#         pass
+#
+#
+# class CallBackQueryHandler(BasicHandler, ABC):
+#     @abstractmethod
+#     def handle(self, call: telebot_types.CallbackQuery, bot: telebot.TeleBot) -> None:
+#         pass
 
 
 class CommandPrompter(ABC):

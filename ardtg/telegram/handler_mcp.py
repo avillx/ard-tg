@@ -5,7 +5,7 @@ import telebot.types as telebot_types
 
 from ardtg.domain.mcp import MCPError
 from ardtg.telegram.errors import handle_unexpected_exception
-from ardtg.telegram.service import CommandPrompter, MessageHandler
+from ardtg.telegram.service import CommandPrompter, TelegramHandler
 
 if TYPE_CHECKING:
     from ardtg.domain.mcp import MCPList
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 _COMMAND = "mcp"
 
 
-class MCPHandler(MessageHandler, CommandPrompter):
+class MCPHandler(TelegramHandler, CommandPrompter):
     """Handle fetch of the actual MCP list.
 
     Expect call from `/mcp` command. Also allow mcp servers names as arguments,
@@ -33,7 +33,6 @@ class MCPHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-    @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
 
         try:

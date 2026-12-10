@@ -5,7 +5,7 @@ import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature
 
 from ardtg.domain.session import SessionInterruptionOnDropError, SessionSuperfluousDropError
 from ardtg.telegram.errors import handle_unexpected_exception
-from ardtg.telegram.service import CommandPrompter, MessageHandler
+from ardtg.telegram.service import CommandPrompter, TelegramHandler
 
 if TYPE_CHECKING:
     from ardtg.domain.interruption import Interruptor
@@ -17,7 +17,7 @@ class SessionDropper(Protocol):
     def drop_session(self) -> None: ...
 
 
-class NewSessionHandler(MessageHandler, CommandPrompter):
+class NewSessionHandler(TelegramHandler, CommandPrompter):
     """Handle interrupt of the current session and drop it
 
     Expect call from `/new` command
@@ -42,7 +42,6 @@ class NewSessionHandler(MessageHandler, CommandPrompter):
     def register_on(self, bot: telebot.TeleBot) -> None:
         bot.register_message_handler(self.handle, commands=[_COMMAND], pass_bot=True)
 
-    @override
     def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
 
         try:
