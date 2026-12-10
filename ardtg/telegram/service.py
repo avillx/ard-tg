@@ -43,12 +43,12 @@ class CommandPrompter(ABC):
 
 
 class TelegramService:
-    _handlers: list[BasicHandler]
+    _handlers: list[TelegramHandler]
     _bot: telebot.TeleBot
 
     def __init__(
         self,
-        handlers: list[BasicHandler],
+        handlers: list[TelegramHandler],
         bot: telebot.TeleBot,
     ) -> None:
         self._handlers = handlers
