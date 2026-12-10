@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from telebot.types import InputFile
 
-from ardtg.domain.chat import Tool, ToolArgs
+from ardtg.domain.chat import Tool, ToolArgs, ToolSchema
 from ardtg.domain.tool import ToolExecutionError
 
 if TYPE_CHECKING:
@@ -12,24 +12,38 @@ if TYPE_CHECKING:
 
 
 class FSToolsFactory:
+    _agent_folder_path: str
+
+    def __init__(self, agent_folder_path: str) -> None:
+        self._agent_folder_path = agent_folder_path
+
     def get_tools(self, chat_id: int, bot: TeleBot) -> list[Tool]:
         return [
             SendPhotoTool(
                 bot=bot,
                 chat_id=chat_id,
+                path_prefix=self._agent_folder_path,
             ),
             SendFileTool(
                 bot=bot,
                 chat_id=chat_id,
+                path_prefix=self._agent_folder_path,
             ),
             SendVoiceTool(
                 bot=bot,
                 chat_id=chat_id,
+                path_prefix=self._agent_folder_path,
             ),
         ]
 
 
 class TelegramFileTool(Tool, ABC):
+    _path_prefix: str
+
+    def __init__(self, path_prefix: str, name: str, description: str, schema: ToolSchema) -> None:
+        self._path_prefix = path_prefix
+        super().__init__(name, description, schema)
+
     @abstractmethod
     def _send_file(self, input_file: InputFile) -> None: ...
 
@@ -43,7 +57,7 @@ class TelegramFileTool(Tool, ABC):
             return "Absoulte path is not allowed. Path must be relative for cwd."
 
         try:
-            with Path(p).open("rb") as f:
+            with (Path(self._path_prefix) / p).open("rb") as f:
                 input_file = InputFile(f)
         except Exception as err:
             raise ToolExecutionError("can't read file.", str(err)) from err
@@ -60,10 +74,11 @@ class SendPhotoTool(TelegramFileTool):
     _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: TeleBot, chat_id: int) -> None:
+    def __init__(self, bot: TeleBot, chat_id: int, path_prefix: str) -> None:
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
+            path_prefix=path_prefix,
             name="send_photo",
             description="sends photo in actial chat",
             schema={
@@ -90,10 +105,11 @@ class SendFileTool(TelegramFileTool):
     _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: TeleBot, chat_id: int) -> None:
+    def __init__(self, bot: TeleBot, chat_id: int, path_prefix: str) -> None:
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
+            path_prefix=path_prefix,
             name="send_document",
             description="attach file to conversation as document",
             schema={
@@ -120,10 +136,11 @@ class SendVoiceTool(TelegramFileTool):
     _bot: TeleBot
     _chat_id: int
 
-    def __init__(self, bot: TeleBot, chat_id: int) -> None:
+    def __init__(self, bot: TeleBot, chat_id: int, path_prefix: str) -> None:
         self._bot = bot
         self._chat_id = chat_id
         super().__init__(
+            path_prefix=path_prefix,
             name="send_voice",
             description="attach file to conversation as voice message",
             schema={

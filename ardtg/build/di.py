@@ -170,7 +170,7 @@ def build_app_runtime(cfg: Config) -> AppRuntime:
         logger=logger,
     )
 
-    tool_factories: list[TelegramToolFactory] = [FSToolsFactory()]
+    tool_factories: list[TelegramToolFactory] = [FSToolsFactory(cfg.agent_datapath)]
     if cfg.sticker_pack is not None:
         tool_factories.append(
             StickerToolsFactory(
