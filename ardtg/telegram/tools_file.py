@@ -57,16 +57,18 @@ class TelegramFileTool(Tool, ABC):
 
     @override
     def execute(self, args: ToolArgs) -> str:
-        p = args.get("path")
-        if not isinstance(p, str) or p == "":
+        path_raw = args.get("path")
+        if not isinstance(path_raw, str) or path_raw == "":
             return "path is required"
 
-        if Path(p).is_absolute():
+        p = Path(path_raw)
+
+        if p.is_absolute():
             return "Absoulte path is not allowed. Path must be relative for cwd."
 
         try:
             with (Path(self._path_prefix) / p).open("rb") as f:
-                input_file = InputFile(f)
+                input_file = InputFile(f, file_name=p.name)
                 self._send_file(input_file)
         except Exception as err:
             raise ToolExecutionError("file not sended.", str(err)) from err
