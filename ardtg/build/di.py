@@ -40,8 +40,9 @@ from ardtg.telegram.middleware import (
 from ardtg.telegram.notifier import StatusTelegramNotifier
 from ardtg.telegram.sender import TelegramMessangeSenderBot
 from ardtg.telegram.service import TELEGRAM_GUIDE, TelegramHandler, TelegramService
-from ardtg.telegram.stickers import StickerToolsFactory
-from ardtg.telegram.tools import FSToolsFactory
+from ardtg.telegram.tools_file import FSToolsFactory
+from ardtg.telegram.tools_reaction import SetReactionToolsFactory
+from ardtg.telegram.tools_stickers import StickerToolsFactory
 
 if TYPE_CHECKING:
     from ardtg.build.config import Config
@@ -170,7 +171,10 @@ def build_app_runtime(cfg: Config) -> AppRuntime:
         logger=logger,
     )
 
-    tool_factories: list[TelegramToolFactory] = [FSToolsFactory(cfg.agent_datapath)]
+    tool_factories: list[TelegramToolFactory] = [
+        FSToolsFactory(cfg.agent_datapath),
+        SetReactionToolsFactory(),
+    ]
     if cfg.sticker_pack is not None:
         tool_factories.append(
             StickerToolsFactory(

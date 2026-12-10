@@ -47,6 +47,8 @@ ERROR_MESSAGES: dict[type, str] = {
     Exception: "⚠️ Unexpected problem",
 }
 
+NO_MESSAGE_ID = sentinel("NO_MESSAGE_ID")
+
 
 class GeneralMessageError(ARDTGError):
     def __init__(self, cause: str) -> None:
@@ -54,7 +56,9 @@ class GeneralMessageError(ARDTGError):
 
 
 class TelegramToolFactory(Protocol):
-    def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]: ...
+    def get_tools(
+        self, chat_id: int, message_id: int | NO_MESSAGE_ID, bot: telebot.TeleBot
+    ) -> list[Tool]: ...
 
 
 class GeneralMessageHandler(TelegramHandler):
@@ -141,8 +145,7 @@ class GeneralMessageHandler(TelegramHandler):
                 self._run_chat(
                     rich_message=rich_message,
                     typing_action=typing_action,
-                    bot=bot,
-                    chat_id=chat_id,
+                    provided_tools=self._produce_tools(upd, bot),
                     text_message=self._resolve_update(bot, upd),
                 )
             except GeneralMessageError as err:
@@ -158,15 +161,9 @@ class GeneralMessageHandler(TelegramHandler):
         self,
         rich_message: RichMessage,
         typing_action: TypingAction,
-        bot: telebot.TeleBot,
-        chat_id: int,
+        provided_tools: list[Tool],
         text_message: str,
     ) -> None:
-
-        provided_tools = self._produce_tools(
-            chat_id=chat_id,
-            bot=bot,
-        )
 
         ev_handler = TelegramEventHandler(
             rich_msg=rich_message,
@@ -205,12 +202,18 @@ class GeneralMessageHandler(TelegramHandler):
 
         return attachments_info
 
-    def _produce_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
-        tools: list[Tool] = []
-        for factory in self._tool_factories:
-            factory_tools = factory.get_tools(chat_id, bot)
-            tools.extend(factory_tools)
-        return tools
+    def _produce_tools(
+        self,
+        upd: telebot_types.Message | telebot_types.MessageReactionUpdated,
+        bot: telebot.TeleBot,
+    ) -> list[Tool]:
+
+        message_id = upd.message_id if isinstance(upd, telebot_types.Message) else NO_MESSAGE_ID
+        return [
+            tool
+            for factory in self._tool_factories
+            for tool in factory.get_tools(upd.chat.id, message_id, bot)
+        ]
 
     def _resolve_update(
         self,

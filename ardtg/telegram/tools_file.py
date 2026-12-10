@@ -10,6 +10,8 @@ from ardtg.domain.tool import ToolExecutionError
 if TYPE_CHECKING:
     from telebot import TeleBot
 
+    from ardtg.telegram.handler_general_message import NO_MESSAGE_ID
+
 
 class FSToolsFactory:
     _agent_folder_path: str
@@ -17,7 +19,12 @@ class FSToolsFactory:
     def __init__(self, agent_folder_path: str) -> None:
         self._agent_folder_path = agent_folder_path
 
-    def get_tools(self, chat_id: int, bot: TeleBot) -> list[Tool]:
+    def get_tools(
+        self,
+        chat_id: int,
+        message_id: int | NO_MESSAGE_ID,  # noqa: ARG002 required for Protocol signature
+        bot: TeleBot,
+    ) -> list[Tool]:
         return [
             SendPhotoTool(
                 bot=bot,
@@ -75,14 +82,14 @@ class SendPhotoTool(TelegramFileTool):
         self._chat_id = chat_id
         super().__init__(
             path_prefix=path_prefix,
-            name="send_photo",
-            description="sends photo in actial chat",
+            name="tg_send_photo",
+            description="Sends photo in actial chat",
             schema={
                 "type": "object",
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "relative path to photo",
+                        "description": "Relative path to photo",
                     },
                 },
                 "required": ["path"],
@@ -106,14 +113,14 @@ class SendFileTool(TelegramFileTool):
         self._chat_id = chat_id
         super().__init__(
             path_prefix=path_prefix,
-            name="send_document",
-            description="attach file to conversation as document",
+            name="tg_send_document",
+            description="Attach file to conversation as document",
             schema={
                 "type": "object",
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "relative path to file",
+                        "description": "Relative path to file",
                     },
                 },
                 "required": ["path"],
@@ -137,14 +144,14 @@ class SendVoiceTool(TelegramFileTool):
         self._chat_id = chat_id
         super().__init__(
             path_prefix=path_prefix,
-            name="send_voice",
-            description="attach file to conversation as voice message",
+            name="tg_send_voice",
+            description="Attach file to conversation as voice message",
             schema={
                 "type": "object",
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "relative path to .ogg, .mp3",
+                        "description": "Relative path to .ogg, .mp3",
                     },
                 },
                 "required": ["path"],

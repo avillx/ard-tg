@@ -8,54 +8,7 @@ if TYPE_CHECKING:
 
     import telebot
 
-
-class SendStickerTool(Tool):
-    _bot: telebot.TeleBot
-    _chat_id: int
-    _sticker_pack: dict[str, str]
-
-    def __init__(
-        self,
-        bot: telebot.TeleBot,
-        chat_id: int,
-        sticker_pack: dict[str, str],
-    ) -> None:
-        self._bot = bot
-        self._chat_id = chat_id
-        self._sticker_pack = sticker_pack
-        super().__init__(
-            name="send_sticker",
-            description="sends sticker in current chat",
-            schema={
-                "type": "object",
-                "properties": {
-                    "emoji": {
-                        "type": "string",
-                        "description": "sticker choosed by this emoji, only one emoji from enum",
-                        "enum": list(self._sticker_pack.keys()),
-                    },
-                },
-                "required": ["emoji"],
-            },
-        )
-
-    @override
-    def execute(self, args: ToolArgs) -> str:
-
-        emoji = args.get("emoji")
-        if not isinstance(emoji, str):
-            return "'emoji' bad parameter type. expected string"
-
-        file_id = self._sticker_pack.get(emoji)
-        if file_id is None:
-            return f"has no sticker for {emoji}"
-
-        try:
-            _ = self._bot.send_sticker(self._chat_id, file_id)
-        except Exception as err:
-            raise ToolExecutionError("sticker not sended.", str(err)) from err
-
-        return "sticker sended"
+    from ardtg.telegram.handler_general_message import NO_MESSAGE_ID
 
 
 class StickerToolsFactory:
@@ -72,7 +25,12 @@ class StickerToolsFactory:
         self._logger = logger.getChild("Telegram.StickerCache")
         self._sticker_pack_name = sticker_pack_name
 
-    def get_tools(self, chat_id: int, bot: telebot.TeleBot) -> list[Tool]:
+    def get_tools(
+        self,
+        chat_id: int,
+        message_id: int | NO_MESSAGE_ID,  # noqa: ARG002 required for Protocol signature
+        bot: telebot.TeleBot,
+    ) -> list[Tool]:
         pack = self._resolve_pack(bot)
         if pack is None:
             return []
@@ -113,3 +71,52 @@ class StickerToolsFactory:
             new_sticker_pack[s.emoji] = s.file_id
 
         return new_sticker_pack
+
+
+class SendStickerTool(Tool):
+    _bot: telebot.TeleBot
+    _chat_id: int
+    _sticker_pack: dict[str, str]
+
+    def __init__(
+        self,
+        bot: telebot.TeleBot,
+        chat_id: int,
+        sticker_pack: dict[str, str],
+    ) -> None:
+        self._bot = bot
+        self._chat_id = chat_id
+        self._sticker_pack = sticker_pack
+        super().__init__(
+            name="tg_send_sticker",
+            description="Sends sticker in current chat",
+            schema={
+                "type": "object",
+                "properties": {
+                    "emoji": {
+                        "type": "string",
+                        "description": "Sticker choosed by this emoji, only one emoji from enum",
+                        "enum": list(self._sticker_pack.keys()),
+                    },
+                },
+                "required": ["emoji"],
+            },
+        )
+
+    @override
+    def execute(self, args: ToolArgs) -> str:
+
+        emoji = args.get("emoji")
+        if not isinstance(emoji, str):
+            return "'emoji' bad parameter type. expected string"
+
+        file_id = self._sticker_pack.get(emoji)
+        if file_id is None:
+            return f"has no sticker for {emoji}"
+
+        try:
+            _ = self._bot.send_sticker(self._chat_id, file_id)
+        except Exception as err:
+            raise ToolExecutionError("sticker not sended.", str(err)) from err
+
+        return "sticker sended"
