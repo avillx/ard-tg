@@ -133,6 +133,7 @@ class SendFileTool(TelegramFileTool):
         _ = self._bot.send_document(
             chat_id=self._chat_id,
             document=input_file,
+            visible_file_name=input_file.file_name,
         )
 
 
