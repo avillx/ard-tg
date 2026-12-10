@@ -4,11 +4,19 @@ import telebot
 import telebot.types as telebot_types
 
 TELEGRAM_GUIDE = """
-## Gateway
+## Telegram Gateway
 
-You recieve user messages from messanger `Telegram`. markdown has fully support.
-- All attachments sended by user stores in `tmp/*` of your default cwd
-- To sent anything back it must also in `tmp` copy to `tmp` and then send it
+You receive user messages from the messenger `Telegram`. Markdown is fully supported.
+- All attachments sent by the user are stored in `tmp/*` of your default cwd
+- To send anything back, it must also be in your default cwd folder
+- The messenger format is not convenient for longreads and articles. Avoid TL;DR
+- Use markdown wisely. For simple responses (1-2 sentences) it is superfluous
+- If a response does not require additional user context, respond rateably
+- If you receive a sticker, you can send a sticker back
+- When the conversation seems exhausted you can:
+    send a reaction and stay quiet, approve with a sticker and stay quiet,
+    or just "ok" or a standalone emoji.
+- The user already receives all your output as Telegram messages
 """
 
 ALLOWED_UPDATES_LIST: list[str] = telebot.util.update_types

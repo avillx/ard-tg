@@ -19,6 +19,7 @@ from ardtg.server.http_server import (
     JSONResponse,
     Response,
 )
+from ardtg.telegram.service import TELEGRAM_GUIDE
 
 if TYPE_CHECKING:
     import logging
@@ -170,7 +171,7 @@ class AttachSessionHandler(EndpointHandler):
                 f"user {req.chat_id} already recive your messages",
             )
 
-        return Response(HTTP_STATUS_OK)
+        return JSONResponse(HTTP_STATUS_OK, {"instruction": TELEGRAM_GUIDE})
 
 
 class ContactStorage(Protocol):
