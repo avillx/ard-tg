@@ -39,6 +39,9 @@ class TelegramFileTool(Tool, ABC):
         if not isinstance(p, str) or p == "":
             return "path is required"
 
+        if Path(p).is_absolute():
+            return "Absoulte path is not allowed. Path must be relative for cwd."
+
         try:
             with Path(p).open("rb") as f:
                 input_file = InputFile(f)
@@ -68,7 +71,7 @@ class SendPhotoTool(TelegramFileTool):
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "absolute path to photo",
+                        "description": "relative path to photo",
                     },
                 },
                 "required": ["path"],
@@ -98,7 +101,7 @@ class SendFileTool(TelegramFileTool):
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "absolute path to file",
+                        "description": "relative path to file",
                     },
                 },
                 "required": ["path"],
@@ -128,7 +131,7 @@ class SendVoiceTool(TelegramFileTool):
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "absolute path to .ogg, .mp3",
+                        "description": "relative path to .ogg, .mp3",
                     },
                 },
                 "required": ["path"],
