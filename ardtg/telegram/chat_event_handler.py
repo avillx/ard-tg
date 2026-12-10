@@ -49,7 +49,7 @@ class TelegramEventHandler(EventHandler):
 
     @override
     def process_completion(self, event: CompletionEvent) -> None:
-        completion_text = f"\n\n{event.completion}"
+        completion_text = event.completion
 
         for call in event.tool_calls:
             if call.tool.startswith(GATEWAY_TOOL_PREFIX):
@@ -60,16 +60,16 @@ class TelegramEventHandler(EventHandler):
 
     @override
     def process_completion_mistake(self, event: CompletionMistakeEvent) -> None:
-        warn = f"\n\n⚠️ agent make mistake: {fmt.escape_markdown(event.cause)}"
+        warn = f"⚠️ Agent make mistake: {fmt.escape_markdown(event.cause)}"
         self._rich_message.extend_draft(warn)
 
     @override
     def process_compaction(self, event: CompactionEvent) -> None:
-        self._rich_message.extend_draft("\n\n⚠️ session compacted")
+        self._rich_message.extend_draft("⚠️ Session compacted")
 
     @override
     def process_tool_error(self, event: ToolErrorEvent) -> None:
-        warn = f"\n\n⚠️ tool error: {fmt.escape_markdown(event.cause)}"
+        warn = f"⚠️ Tool error: {fmt.escape_markdown(event.cause)}"
         self._rich_message.extend_draft(warn)
 
     @override
@@ -77,7 +77,7 @@ class TelegramEventHandler(EventHandler):
         self._typing.stop_typing()
 
         if isinstance(event.cause, str) and event.cause != "":
-            self._rich_message.send_final_message(f"\n\n⚠️ errors occured: {event.cause}")
+            self._rich_message.send_final_message(f"\n\n⚠️ Agent loop error: {event.cause}")
             return
 
         self._rich_message.send_final_message()
@@ -92,7 +92,7 @@ class TelegramEventHandler(EventHandler):
 
     @override
     def process_error(self, err: ErrorEvent) -> None:
-        msg = f"\n\n⚠️ agent error: {fmt.escape_markdown(err.cause)}"
+        msg = f"⚠️ Agent error: {err.cause}"
         self._rich_message.extend_draft(msg)
 
 
