@@ -59,10 +59,6 @@ class TelegramFileTool(Tool, ABC):
         try:
             with (Path(self._path_prefix) / p).open("rb") as f:
                 input_file = InputFile(f)
-        except Exception as err:
-            raise ToolExecutionError("can't read file.", str(err)) from err
-
-        try:
             self._send_file(input_file)
         except Exception as err:
             raise ToolExecutionError("file not sended.", str(err)) from err
