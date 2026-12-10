@@ -44,6 +44,3 @@ class AgentAPIToolExecutorAdapter(ToolExecutor):
 
         if isinstance(response, Error):
             raise AgentAPIError(f"{response.message}")
-
-        if response is None:
-            raise AgentAPIError(f"unexpected agent response: result_id: {res.result_id}")
