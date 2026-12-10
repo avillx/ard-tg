@@ -1,8 +1,8 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Protocol, override
 
-import telebot  # noqa: TC002 - telebot inspect signature of middlewares and handlers
-import telebot.types as telebot_types  # noqa: TC002 - telebot inspect signature of middlewares and handlers
+import telebot
+import telebot.types as telebot_types
 
 from ardtg.domain.chat import (
     Chat,
@@ -14,6 +14,7 @@ from ardtg.domain.chat import (
     ContentPart,
     Tool,
 )
+from ardtg.domain.error import ARDTGError
 from ardtg.storage.filestorage import FileStorageError
 from ardtg.telegram.attachments import Attachment, AttachmentError, extract_attachments
 from ardtg.telegram.chat_event_handler import TelegramEventHandler
@@ -39,6 +40,11 @@ ERROR_MESSAGES: dict[type, str] = {
     AttachmentError: "⚠️ Can't get attachment, telegram problem",
     Exception: "⚠️ Unexpected problem",
 }
+
+
+class GeneralMessageError(ARDTGError):
+    def __init__(self, cause: str) -> None:
+        super().__init__("GeneralMessage Handler", cause)
 
 
 class TelegramToolFactory(Protocol):
@@ -71,17 +77,34 @@ class GeneralMessageHandler(MessageHandler):
     @override
     def register_on(self, bot: telebot.TeleBot) -> None:
 
-        def allow_all(_message: telebot_types.Message) -> bool:
+        def allow_messages(
+            _upd: telebot_types.Message,
+        ) -> bool:
+            return True
+
+        def allow_message_reactions(
+            _upd: telebot_types.MessageReactionUpdated,
+        ) -> bool:
             return True
 
         bot.register_message_handler(
             self.handle,
-            func=allow_all,
+            func=allow_messages,
+            pass_bot=True,
+        )
+
+        bot.register_message_reaction_handler(
+            self.handle,
+            func=allow_message_reactions,
             pass_bot=True,
         )
 
     @override
-    def handle(self, message: telebot_types.Message, bot: telebot.TeleBot) -> None:
+    def handle(
+        self,
+        message: telebot_types.Message | telebot_types.MessageReactionUpdated,
+        bot: telebot.TeleBot,
+    ) -> None:
         with TypingAction(bot, message.chat.id, self._logger) as typing_action:
             rich_message = RichMessage(
                 chat_id=message.chat.id,
@@ -92,6 +115,10 @@ class GeneralMessageHandler(MessageHandler):
 
             try:
                 self._run_chat(rich_message, typing_action, bot, message)
+            except GeneralMessageError as err:
+                # No need to respond back. Propogate only for
+                # Check this case
+                raise TelegramHandlerError(err) from err
             except Exception as err:
                 rich_message.send_final_message(get_error_message(ERROR_MESSAGES, err))
                 raise TelegramHandlerError(err) from err
@@ -103,10 +130,13 @@ class GeneralMessageHandler(MessageHandler):
         rich_message: RichMessage,
         typing_action: TypingAction,
         bot: telebot.TeleBot,
-        message: telebot_types.Message,
+        upd: telebot_types.Message | telebot_types.MessageReactionUpdated,
     ) -> None:
+
+        chat_id, text_message = self._resolve_update(bot, upd)
+
         provided_tools = self._produce_tools(
-            chat_id=message.chat.id,
+            chat_id=chat_id,
             bot=bot,
         )
 
@@ -115,11 +145,6 @@ class GeneralMessageHandler(MessageHandler):
             tool_executor=self._tool_executor,
             tools=provided_tools,
             typing=typing_action,
-        )
-
-        text_message = represent_message(
-            msg=message,
-            additional_lines=self._resolve_attachments(bot, message),
         )
 
         request = ContentPart(
@@ -159,8 +184,38 @@ class GeneralMessageHandler(MessageHandler):
             tools.extend(factory_tools)
         return tools
 
+    def _resolve_update(
+        self,
+        bot: telebot.TeleBot,
+        upd: telebot_types.Message | telebot_types.MessageReactionUpdated,
+    ) -> tuple[int, str]:
+        chat_id = upd.chat.id
+        match upd:
+            case telebot_types.Message():
+                text_message = _represent_message(
+                    msg=upd,
+                    additional_lines=self._resolve_attachments(bot, upd),
+                )
+                return chat_id, text_message
+            case telebot_types.MessageReactionUpdated():
+                text_message = _represent_reaction(upd)
+                return chat_id, text_message
 
-def represent_message(msg: telebot_types.Message, additional_lines: list[str]) -> str:
+
+def _represent_reaction(reaction_update: telebot_types.MessageReactionUpdated) -> str:
+    for r in reaction_update.new_reaction:
+        match r:
+            case telebot_types.ReactionTypeEmoji():
+                emoji = r.emoji
+            case _:
+                raise GeneralMessageError("unsupported reaction type")
+
+    current_time = datetime.now().astimezone().strftime("%y.%m.%d %H:%M")
+    user_name = reaction_update.chat.first_name
+    return f"# User {user_name} at ({current_time}) send reaction: {emoji}"
+
+
+def _represent_message(msg: telebot_types.Message, additional_lines: list[str]) -> str:
     current_time = datetime.now().astimezone().strftime("%y.%m.%d %H:%M")
     text = f"# From {msg.chat.first_name} ({current_time}):"
 
