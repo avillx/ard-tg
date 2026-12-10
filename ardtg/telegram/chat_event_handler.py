@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 
 _TOOL_ARG_REPRESENT_LENGHT = 50
+GATEWAY_TOOL_PREFIX = "tg_"
 
 
 class TelegramEventHandler(EventHandler):
@@ -51,6 +52,8 @@ class TelegramEventHandler(EventHandler):
         completion_text = f"\n\n{event.completion}"
 
         for call in event.tool_calls:
+            if call.tool.startswith(GATEWAY_TOOL_PREFIX):
+                continue
             completion_text += f"\n{tool_call_repr(call)}"
 
         self._rich_message.extend_draft(completion_text)

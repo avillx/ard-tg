@@ -5,6 +5,7 @@ import telebot.types as telebot_types
 
 from ardtg.domain.chat import Tool, ToolArgs
 from ardtg.domain.tool import ToolExecutionError
+from ardtg.telegram.chat_event_handler import GATEWAY_TOOL_PREFIX
 from ardtg.telegram.handler_general_message import NO_MESSAGE_ID
 
 # pytelebot has no this reactions list.
@@ -103,7 +104,7 @@ class SetReactionTool(Tool):
         self._chat_id = chat_id
         self._message_id = message_id
         super().__init__(
-            name="tg_set_reaction",
+            name=GATEWAY_TOOL_PREFIX + "set_reaction",
             description="Set emoji reaction at last user message. If user last action is message",
             schema={
                 "type": "object",

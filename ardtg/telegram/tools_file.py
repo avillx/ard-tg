@@ -6,6 +6,7 @@ from telebot.types import InputFile
 
 from ardtg.domain.chat import Tool, ToolArgs, ToolSchema
 from ardtg.domain.tool import ToolExecutionError
+from ardtg.telegram.chat_event_handler import GATEWAY_TOOL_PREFIX
 
 if TYPE_CHECKING:
     from telebot import TeleBot
@@ -82,7 +83,7 @@ class SendPhotoTool(TelegramFileTool):
         self._chat_id = chat_id
         super().__init__(
             path_prefix=path_prefix,
-            name="tg_send_photo",
+            name=GATEWAY_TOOL_PREFIX + "send_photo",
             description="Sends photo in actial chat",
             schema={
                 "type": "object",
@@ -113,7 +114,7 @@ class SendFileTool(TelegramFileTool):
         self._chat_id = chat_id
         super().__init__(
             path_prefix=path_prefix,
-            name="tg_send_document",
+            name=GATEWAY_TOOL_PREFIX + "send_document",
             description="Attach file to conversation as document",
             schema={
                 "type": "object",
@@ -144,7 +145,7 @@ class SendVoiceTool(TelegramFileTool):
         self._chat_id = chat_id
         super().__init__(
             path_prefix=path_prefix,
-            name="tg_send_voice",
+            name=GATEWAY_TOOL_PREFIX + "send_voice",
             description="Attach file to conversation as voice message",
             schema={
                 "type": "object",

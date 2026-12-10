@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, override
 
 from ardtg.domain.chat import Tool, ToolArgs
 from ardtg.domain.tool import ToolExecutionError
+from ardtg.telegram.chat_event_handler import GATEWAY_TOOL_PREFIX
 
 if TYPE_CHECKING:
     import logging
@@ -88,7 +89,7 @@ class SendStickerTool(Tool):
         self._chat_id = chat_id
         self._sticker_pack = sticker_pack
         super().__init__(
-            name="tg_send_sticker",
+            name=GATEWAY_TOOL_PREFIX + "send_sticker",
             description="Sends sticker in current chat",
             schema={
                 "type": "object",
