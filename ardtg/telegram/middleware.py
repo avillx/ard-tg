@@ -11,6 +11,7 @@ from ardtg.domain.contacts import (
     ContactsSaveError,
 )
 from ardtg.domain.error import ARDTGBuisnessLogicError
+from ardtg.telegram.service import ALLOWED_UPDATES_LIST
 
 if TYPE_CHECKING:
     import logging
@@ -30,7 +31,7 @@ class LoggingMiddleware(BaseMiddleware):
         super().__init__()
         self._bot = bot
         self._logger = logger.getChild("TelegramBot")
-        self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
+        self.update_types: list[str] = ALLOWED_UPDATES_LIST
 
     @override
     def pre_process(self, message: telebot_types.Message, data) -> None:  # noqa: ANN001
@@ -61,7 +62,7 @@ class UserWhitelistMiddleware(BaseMiddleware):
 
     def __init__(self, allowed_chats: list[int], logger: logging.Logger) -> None:
         super().__init__()
-        self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
+        self.update_types: list[str] = ALLOWED_UPDATES_LIST
         self._allowed_chats = allowed_chats
         self._log = logger.getChild("Telegram.UserWhiteList")
 
@@ -90,7 +91,7 @@ class UserContactKeeper(BaseMiddleware):
 
     def __init__(self, contact_sink: ContactSink, logger: logging.Logger) -> None:
         super().__init__()
-        self.update_types: list[str] = ["message", "chosen_inline_result", "chat_join_request"]
+        self.update_types: list[str] = ALLOWED_UPDATES_LIST
         self._contact_sink = contact_sink
         self._logger = logger.getChild("Telegram.ContactMiddleware")
 

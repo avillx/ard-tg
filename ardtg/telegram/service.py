@@ -11,6 +11,8 @@ You recieve user messages from messanger `Telegram`. markdown has fully support.
 - To sent anything back it must also in `tmp` copy to `tmp` and then send it
 """
 
+ALLOWED_UPDATES_LIST: list[str] = telebot.util.update_types
+
 
 class TelegramHandler(ABC):
     """Telegram route handler.

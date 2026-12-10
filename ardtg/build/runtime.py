@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from ardtg.domain.error import ARDTGError
 from ardtg.storage.filestorage import FileStorage, create_readme_in_storage
+from ardtg.telegram.service import ALLOWED_UPDATES_LIST
 
 if TYPE_CHECKING:
     import logging
@@ -151,7 +152,7 @@ class AppRuntime:
         self._logger.info("run with polling")
 
         def polling() -> None:
-            self._bot.infinity_polling(none_stop=True)
+            self._bot.infinity_polling(allowed_updates=ALLOWED_UPDATES_LIST, none_stop=True)
 
         threading.Thread(target=polling, daemon=True).start()
         self._ardtg_server.serve_forever()
@@ -163,5 +164,6 @@ class AppRuntime:
 
         _ = self._bot.set_webhook(
             url=self._ardtg_server.get_webhook_full_url(),
+            allowed_updates=ALLOWED_UPDATES_LIST,
             secret_token=secret_wh_token,
         )
