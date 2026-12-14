@@ -5,6 +5,7 @@ import telebot.types as telebot_types
 
 from ardtg.domain.profile import (
     DEFAULT_PROFILE,
+    DEFAULT_PROFILE_STRING_NAME,
     Profile,
     ProfileListError,
     ProfileName,
@@ -137,7 +138,9 @@ class SetProfileHandler(TelegramHandler):
 
         _ = bot.answer_callback_query(
             callback_query_id=call.id,
-            text=f"👤 Coosen profile: {choice}",
+            text=f"👤 Coosen profile: {
+                choice if choice is not DEFAULT_PROFILE else DEFAULT_PROFILE_STRING_NAME
+            }",
         )
 
         if chat_id is None or message_id is None:
