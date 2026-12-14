@@ -7,9 +7,16 @@ from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
 if TYPE_CHECKING:
     import logging
 
+# sentinel to explicitly define Default is is not selectable profile
 DEFAULT_PROFILE = sentinel("DEFAULT_PROFILE")
 
+
 ProfileName = str
+
+# Names requred for search in agent returned result
+# Cause in should not exist in ard-tg domain as is
+GLOBAL_PROFILE_STRING_NAME: ProfileName = "global"
+DEFAULT_PROFILE_STRING_NAME: ProfileName = "default"
 
 
 class ProfileError(ARDTGError):
@@ -57,18 +64,35 @@ class ProfileService:
         self._logger = logger.getChild("Profile")
 
     def get_selected_profile(self) -> str | DEFAULT_PROFILE:
+        """get_selected_profile.
+
+        Return actual selected profile
+        """
         return self._selected_profile
 
     def all_profiles(self) -> list[Profile]:
+        """all_profiles.
+
+        Return list of selectable profiles with no global profile but with default
+
+        Raises:
+            ProfileListError: on relpo load error
+        """
         try:
             profiles = self._profile_repo.load_profiles()
-            profiles.append(_built_default_profile())
         except Exception as err:
             raise ProfileListError(err) from err
+
+        profiles = with_no_(profiles, GLOBAL_PROFILE_STRING_NAME, DEFAULT_PROFILE_STRING_NAME)
+        profiles.append(_built_default_profile())
 
         return profiles
 
     def set_profile(self, profile_name: ProfileName | DEFAULT_PROFILE) -> None:
+        """set_profile.
+
+        Set defuned profile as actually selected
+        """
         self._logger.info(
             "set profile to: %s", "default" if profile_name is DEFAULT_PROFILE else profile_name
         )
@@ -87,3 +111,7 @@ class ProfileService:
             raise ProfileNotExistError("profile does not exist")
 
         self._selected_profile = profile_name
+
+
+def with_no_(profiles: list[Profile], *names: ProfileName) -> list[Profile]:
+    return [p for p in profiles if p.name not in names]
