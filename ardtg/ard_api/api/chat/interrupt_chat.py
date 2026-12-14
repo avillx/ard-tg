@@ -15,9 +15,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/chat/{session}/interrupt".format(
-            session=quote(str(session), safe=""),
-        ),
+        "url": "/chat/{session}/interrupt".format(session=quote(str(session), safe="")),
     }
 
     return _kwargs

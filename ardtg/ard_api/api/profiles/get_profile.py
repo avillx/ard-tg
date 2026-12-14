@@ -17,9 +17,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/profile/{id}".format(
-            id=quote(str(id), safe=""),
-        ),
+        "url": "/profile/{id}".format(id=quote(str(id), safe="")),
     }
 
     return _kwargs

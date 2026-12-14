@@ -20,9 +20,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/task/{name}".format(
-            name=quote(str(name), safe=""),
-        ),
+        "url": "/task/{name}".format(name=quote(str(name), safe="")),
     }
 
     _kwargs["json"] = body.to_dict()

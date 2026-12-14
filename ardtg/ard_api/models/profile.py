@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import Any, Self, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -19,14 +19,14 @@ class Profile:
         {'model': 'gpt-4', 'memory': True, 'description': 'General assistant', 'tool_servers': ['filesystem']}
 
     Attributes:
-        model (str): Model identifier.
+        model (str | Unset): Model identifier.
         memory (bool | Unset): Whether memory is enabled.
         description (str | Unset):
         tool_servers (list[str] | Unset): Allowed tool server names.
         system_prompt (str | Unset): Custom system prompt.
     """
 
-    model: str
+    model: str | Unset = UNSET
     memory: bool | Unset = UNSET
     description: str | Unset = UNSET
     tool_servers: list[str] | Unset = UNSET
@@ -48,11 +48,9 @@ class Profile:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "model": model,
-            }
-        )
+        field_dict.update({})
+        if model is not UNSET:
+            field_dict["model"] = model
         if memory is not UNSET:
             field_dict["memory"] = memory
         if description is not UNSET:
@@ -65,9 +63,9 @@ class Profile:
         return field_dict
 
     @classmethod
-    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        model = d.pop("model")
+        model = d.pop("model", UNSET)
 
         memory = d.pop("memory", UNSET)
 

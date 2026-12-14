@@ -26,9 +26,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/chat/{session}".format(
-            session=quote(str(session), safe=""),
-        ),
+        "url": "/chat/{session}".format(session=quote(str(session), safe="")),
     }
 
     _kwargs["json"] = body.to_dict()
@@ -67,7 +65,7 @@ def _parse_response(
         ):
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 componentsschemas_chat_event_type_0 = CompletionEvent.from_dict(data)
 
                 return componentsschemas_chat_event_type_0
@@ -75,7 +73,7 @@ def _parse_response(
                 pass
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 componentsschemas_chat_event_type_1 = CompletionMistakeEvent.from_dict(data)
 
                 return componentsschemas_chat_event_type_1
@@ -83,7 +81,7 @@ def _parse_response(
                 pass
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 componentsschemas_chat_event_type_2 = ToolErrorEvent.from_dict(data)
 
                 return componentsschemas_chat_event_type_2
@@ -91,7 +89,7 @@ def _parse_response(
                 pass
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 componentsschemas_chat_event_type_3 = ToolResultEvent.from_dict(data)
 
                 return componentsschemas_chat_event_type_3
@@ -99,7 +97,7 @@ def _parse_response(
                 pass
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 componentsschemas_chat_event_type_4 = LoopExitEvent.from_dict(data)
 
                 return componentsschemas_chat_event_type_4
@@ -107,14 +105,14 @@ def _parse_response(
                 pass
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 componentsschemas_chat_event_type_5 = CompactionEvent.from_dict(data)
 
                 return componentsschemas_chat_event_type_5
             except TypeError, ValueError, AttributeError, KeyError:
                 pass
             if not isinstance(data, dict):
-                raise TypeError()
+                raise TypeError
             componentsschemas_chat_event_type_6 = ProvidedToolCallEvent.from_dict(data)
 
             return componentsschemas_chat_event_type_6

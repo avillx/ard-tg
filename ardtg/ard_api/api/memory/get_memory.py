@@ -17,9 +17,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/memory/{memory_name}".format(
-            memory_name=quote(str(memory_name), safe=""),
-        ),
+        "url": "/memory/{memory_name}".format(memory_name=quote(str(memory_name), safe="")),
     }
 
     return _kwargs

@@ -18,8 +18,7 @@ def _get_kwargs(
     _kwargs: dict[str, Any] = {
         "method": "delete",
         "url": "/providers/{name}/models/{model}".format(
-            name=quote(str(name), safe=""),
-            model=quote(str(model), safe=""),
+            name=quote(str(name), safe=""), model=quote(str(model), safe="")
         ),
     }
 

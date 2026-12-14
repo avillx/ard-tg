@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -50,9 +50,9 @@ class ServerGatewayConfig:
         return field_dict
 
     @classmethod
-    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.server_gateway_config_command_gateway import ServerGatewayConfigCommandGateway
-        from ..models.server_gateway_config_http_gateway import ServerGatewayConfigHttpGateway
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.server_gateway_config_command_gateway import ServerGatewayConfigCommandGateway  # noqa: PLC0415
+        from ..models.server_gateway_config_http_gateway import ServerGatewayConfigHttpGateway  # noqa: PLC0415
 
         d = dict(src_dict)
         _http_gateway = d.pop("http_gateway", UNSET)

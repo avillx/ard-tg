@@ -16,9 +16,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "delete",
-        "url": "/task/{name}".format(
-            name=quote(str(name), safe=""),
-        ),
+        "url": "/task/{name}".format(name=quote(str(name), safe="")),
     }
 
     return _kwargs

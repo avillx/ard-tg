@@ -23,8 +23,7 @@ def _get_kwargs(
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/providers/{name}/models/{model}".format(
-            name=quote(str(name), safe=""),
-            model=quote(str(model), safe=""),
+            name=quote(str(name), safe=""), model=quote(str(model), safe="")
         ),
     }
 
@@ -48,14 +47,14 @@ def _parse_response(
         def _parse_response_400(data: object) -> Error | ValidationError:
             try:
                 if not isinstance(data, dict):
-                    raise TypeError()
+                    raise TypeError
                 response_400_type_0 = Error.from_dict(data)
 
                 return response_400_type_0
             except TypeError, ValueError, AttributeError, KeyError:
                 pass
             if not isinstance(data, dict):
-                raise TypeError()
+                raise TypeError
             response_400_type_1 = ValidationError.from_dict(data)
 
             return response_400_type_1
