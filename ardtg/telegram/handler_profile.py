@@ -21,7 +21,7 @@ _COMMAND = "profile"
 
 
 class ProfileSetter(Protocol):
-    def set_profile(self, profile_name: ProfileName) -> None: ...
+    def set_profile(self, profile_name: ProfileName | DEFAULT_PROFILE) -> None: ...
 
 
 class ProfileList(Protocol):
@@ -113,6 +113,9 @@ class SetProfileHandler(TelegramHandler):
         choice = call.data.split(":", 1)[1]
         chat_id = resolve_chat_id(call)
         message_id = resolve_message_id(call)
+
+        # set defualt if is empty
+        choice = choice if choice != "" else DEFAULT_PROFILE
 
         try:
             self._profile_setter.set_profile(choice)

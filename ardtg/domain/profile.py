@@ -94,20 +94,16 @@ class ProfileService:
         Set defuned profile as actually selected
         """
         self._logger.info(
-            "set profile to: %s", "default" if profile_name is DEFAULT_PROFILE else profile_name
+            "set profile to: %s",
+            profile_name if profile_name is not DEFAULT_PROFILE else DEFAULT_PROFILE_STRING_NAME,
         )
 
         if profile_name == DEFAULT_PROFILE:
             self._selected_profile = DEFAULT_PROFILE
             return
 
-        found = False
-        for profile in self.all_profiles():
-            if profile.name == profile_name:
-                found = True
-                break
-
-        if not found:
+        # find profile in existing profiles
+        if not any(profile.name == profile_name for profile in self.all_profiles()):
             raise ProfileNotExistError("profile does not exist")
 
         self._selected_profile = profile_name
