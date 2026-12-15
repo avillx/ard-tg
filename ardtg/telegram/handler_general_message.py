@@ -9,7 +9,6 @@ from ardtg.domain.chat import (
     ChatCantInterruptOnHandlerProblemError,
     ChatGetSessionError,
     ChatHandlerError,
-    ChatRunningConsolidationError,
     ChatStreamError,
     ContentPart,
     Tool,
@@ -35,7 +34,6 @@ if TYPE_CHECKING:
     from ardtg.storage.filestorage import Storage
 
 ERROR_MESSAGES: dict[type, str] = {
-    ChatRunningConsolidationError: "⚠️ Can't run chat when consolidation is running",
     ChatGetSessionError: "⚠️ Can't get agent session",
     ChatCantInterruptOnHandlerProblemError: "⚠️ Get agent event handling problem."
     "Agent is not interrupt",

@@ -65,11 +65,6 @@ class ChatCantInterruptOnHandlerProblemError(ChatError):
         )
 
 
-class ChatRunningConsolidationError(ChatError, ARDTGBuisnessLogicError):
-    def __init__(self) -> None:
-        super().__init__("consolidation is running")
-
-
 @dataclass(frozen=True, slots=True)
 class ToolResult:
     result_id: ResultID
@@ -196,15 +191,10 @@ class SessionStatement(Protocol):
     def get_unexpired_session_id(self) -> SessionID: ...
 
 
-class ConsolidationStatus(Protocol):
-    def is_running(self) -> bool: ...
-
-
 class Chat(ABC):
     _session_statement: SessionStatement
     _interruptor: Interruptor
     _logger: logging.Logger
-    _consolidation_status: ConsolidationStatus
 
     _running_session: SessionID | NO_SESSION
     _running_session_mutex: threading.Lock = threading.Lock()
@@ -213,13 +203,11 @@ class Chat(ABC):
         self,
         session_statement: SessionStatement,
         interruptor: Interruptor,
-        consolidation_status: ConsolidationStatus,
         logger: logging.Logger,
     ) -> None:
         self._logger = logger.getChild("Chat")
         self._session_statement = session_statement
         self._interruptor = interruptor
-        self._consolidation_status = consolidation_status
         self._running_session = NO_SESSION
 
     def is_chat_running(self) -> bool:
@@ -255,7 +243,6 @@ class Chat(ABC):
         All events are processed through the introduced event handler
 
         Raises:
-            ChatRunningConsolidationError: when consolidation running
             ChatGetSessionError: when can't get session error
             StreamError: when can't produce stream
             HandlerError: when handler failed event handling
@@ -265,8 +252,6 @@ class Chat(ABC):
         Returns:
             None
         """
-        if self._consolidation_status.is_running():
-            raise ChatRunningConsolidationError
 
         with self._running_session_mutex:
             session_id = self._get_session()

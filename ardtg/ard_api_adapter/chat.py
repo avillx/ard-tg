@@ -10,7 +10,6 @@ from ardtg.domain.chat import (
     CompactionEvent,
     CompletionEvent,
     CompletionMistakeEvent,
-    ConsolidationStatus,
     ContentPart,
     ErrorEvent,
     Event,
@@ -227,17 +226,16 @@ class AgentAPIChatAdapter(Chat):
     _agent_url: str
     _agent_client: Client
 
-    def __init__(  # noqa: PLR0913 - so strict DI is better than any implicit shit
+    def __init__(
         self,
         *,
         agent_url: str,
         agent_client: Client,
         session_statement: SessionStatement,
-        consolidation_status: ConsolidationStatus,
         interruptor: Interruptor,
         logger: logging.Logger,
     ) -> None:
-        super().__init__(session_statement, interruptor, consolidation_status, logger)
+        super().__init__(session_statement, interruptor, logger)
         self._agent_url = agent_url
         self._agent_client = agent_client
 

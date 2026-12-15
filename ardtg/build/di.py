@@ -6,7 +6,6 @@ import telebot
 from ardtg.ard_api import Client
 from ardtg.ard_api_adapter.activity import AgentAPIActivityRepoAdapter
 from ardtg.ard_api_adapter.chat import AgentAPIChatAdapter
-from ardtg.ard_api_adapter.consolidaton import AgentAPIConsolidationAdapter
 from ardtg.ard_api_adapter.interruption import AgentAPIInterruptionAdapter
 from ardtg.ard_api_adapter.mcp import AgentAPIMCPListAdapter
 from ardtg.ard_api_adapter.profile import AgentAPIProfileAdapter
@@ -16,7 +15,6 @@ from ardtg.ard_api_adapter.tool import AgentAPIToolExecutorAdapter
 from ardtg.build.runtime import AppRuntime, PlaceholderNotifier
 from ardtg.domain.activity import TodayActivity
 from ardtg.domain.attach import AttachService
-from ardtg.domain.consolidation import ConsolidatorStatus
 from ardtg.domain.contacts import ContactService
 from ardtg.domain.profile import ProfileService
 from ardtg.domain.session import SessionService, SystemTime
@@ -25,7 +23,6 @@ from ardtg.storage.contacts import ContactJSONStorage
 from ardtg.storage.filestorage import FileStorage, resolve_repo_folder_path, resolve_tmp_path
 from ardtg.telegram.exception_handler import TelebotExceptionHandler
 from ardtg.telegram.handler_activity import ActivityHandler
-from ardtg.telegram.handler_consolidation import ConsolidationHandler
 from ardtg.telegram.handler_general_message import GeneralMessageHandler
 from ardtg.telegram.handler_interrupt import InterruptHandler
 from ardtg.telegram.handler_mcp import MCPHandler
@@ -125,27 +122,13 @@ def build_app_runtime(cfg: Config) -> AppRuntime:
         storage_path=resolve_tmp_path(cfg.agent_datapath),
     )
 
-    # the chat and the consolidator need each other's status, the glue object
-    # breaks the cycle
-    consolidation_status = ConsolidatorStatus()
-
     chat = AgentAPIChatAdapter(
         agent_url=cfg.agent_url,
         agent_client=agent_api_client,
         session_statement=session_service,
-        consolidation_status=consolidation_status,
         interruptor=interruptor,
         logger=logger,
     )
-
-    consolidation_streamer = AgentAPIConsolidationAdapter(
-        client=agent_api_client,
-        agent_url=cfg.agent_url,
-        chat_status=chat,
-        logger=logger,
-    )
-
-    consolidation_status.set_consolidator(consolidation_streamer)
 
     tasks_list = AgentAPITaskListAdapter(
         client=agent_api_client,
@@ -191,10 +174,6 @@ def build_app_runtime(cfg: Config) -> AppRuntime:
         NewSessionHandler(
             interruptor=interruptor,
             session_dropper=session_service,
-        ),
-        ConsolidationHandler(
-            consolidator=consolidation_streamer,
-            logger=logger,
         ),
         ShowProfileHandler(profile_list=profile_service),
         SetProfileHandler(profile_setter=profile_service),
