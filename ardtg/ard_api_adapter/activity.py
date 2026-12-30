@@ -34,15 +34,12 @@ class AgentAPIActivityRepoAdapter(ActivityRepo):
         raise on errors abd bad validations
         """
         self._logger.info("Activity requested")
-        request = models.GetActivityBody(
-            from_=from_,
-            to=to if to is not None else UNSET,
-        )
 
         try:
             resp = get_activity.sync(
                 client=self._agent_client,
-                body=request,
+                from_=from_,
+                to=to if to is not None else UNSET,
             )
 
         except httpx2.ConnectError as err:
@@ -56,9 +53,6 @@ class AgentAPIActivityRepoAdapter(ActivityRepo):
             return cast_to_domain(resp)
 
         match resp:
-            case models.ValidationError():
-                raise AgentAPIError(repr(resp.to_dict()))
-
             case models.Error():
                 raise AgentAPIError(str(resp.message))
 

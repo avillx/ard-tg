@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, override
 
 import httpx2
 
-from ardtg.ard_api.api.profiles import list_profiles
+from ardtg.ard_api.api.profiles import list_profile_patches
 from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.profile import Profile, ProfileRepo
 
@@ -20,7 +20,7 @@ class AgentAPIProfileAdapter(ProfileRepo):
     def load_profiles(self) -> list[Profile]:
 
         try:
-            resp = list_profiles.sync(
+            resp = list_profile_patches.sync(
                 client=self._agent_client,
             )
         except httpx2.ConnectError as err:
@@ -34,7 +34,9 @@ class AgentAPIProfileAdapter(ProfileRepo):
         return [
             Profile(
                 name=profile_name,
-                description=profile.description if isinstance(profile.description, str) else "",
+                description=profile_patch.description
+                if isinstance(profile_patch.description, str)
+                else "has no description.",
             )
-            for profile_name, profile in resp.additional_properties.items()
+            for profile_name, profile_patch in resp.additional_properties.items()
         ]

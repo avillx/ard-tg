@@ -40,4 +40,4 @@ def test_load_profiles_when_profile_is_empty() -> None:
 
     assert len(profiles) == 1
     assert profiles[0].name == "default"
-    assert profiles[0].description == ""
+    assert profiles[0].description != ""

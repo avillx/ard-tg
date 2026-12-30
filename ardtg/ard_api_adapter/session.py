@@ -7,7 +7,6 @@ from ardtg.ard_api.models import (
     CreateSessionBody,
     CreateSessionResponse200,
     Error,
-    ValidationError,
 )
 from ardtg.domain.error import AgentAPIError, AgentConnectionError
 from ardtg.domain.profile import DEFAULT_PROFILE, ProfileName
@@ -46,9 +45,6 @@ class AgentAPINewSessionAdapter:
         match resp:
             case None:
                 raise AgentAPIError("agent return no session")
-
-            case ValidationError():
-                raise AgentAPIError(f"session: {resp.problems}")
 
             case Error():
                 raise AgentAPIError(f"session: {resp.message}")
