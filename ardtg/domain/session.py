@@ -3,11 +3,11 @@ import time
 from typing import TYPE_CHECKING, Protocol
 
 from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
+from ardtg.domain.profile import DEFAULT_PROFILE, DEFAULT_PROFILE_STRING_NAME, ProfileName
 
 if TYPE_CHECKING:
     import logging
 
-    from ardtg.domain.profile import DEFAULT_PROFILE, ProfileName
 
 DEFAULT_SESSION_TTL: float = 600
 NO_SESSION = sentinel("NO_SESSION")
@@ -163,7 +163,8 @@ class SessionService:
     def _new_session(self) -> SessionID:
         self._logger.info("new session requested")
         self._profile_name = self._profile_statement.get_selected_profile()
-
+        if self._profile_name is DEFAULT_PROFILE:
+            self._profile_name = DEFAULT_PROFILE_STRING_NAME
         try:
             session_id = self._session_creator.new_session(
                 instruction=self._instruction,
@@ -173,5 +174,5 @@ class SessionService:
         except Exception as err:
             raise SessionCreationError(err) from err
 
-        self._logger.info("created new session with id: %s", self._actual_session)
+        self._logger.info("created new session with id: %s", session_id)
         return session_id
