@@ -67,13 +67,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-<<<<<<< Updated upstream
       - name: Build and publish container image
         uses: docker/build-push-action@v7
-=======
-      - name: Build container image
-        uses: docker/build-push-action@v6
->>>>>>> Stashed changes
         with:
           context: .
           file: ./dockerfile
