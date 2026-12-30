@@ -1,10 +1,10 @@
 name: CI
 
 on:
+  pull_request:
   push:
     branches:
       - main
-      - dev
 
 jobs:
 
@@ -67,11 +67,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+<<<<<<< Updated upstream
       - name: Build and publish container image
         uses: docker/build-push-action@v7
+=======
+      - name: Build container image
+        uses: docker/build-push-action@v6
+>>>>>>> Stashed changes
         with:
           context: .
-          push: true
           file: ./dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.prep.outputs.BUILD_ID }}

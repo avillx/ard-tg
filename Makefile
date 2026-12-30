@@ -25,6 +25,11 @@ test: ## Run tests
 	@pytest tests
 	@echo "=> Tests complete"
 
+.PHONY: upd
+upd: ## Run update deps
+	@echo "=> Running test cases"
+	@python3 -m pip install -e .[dev]
+	@echo "=> Tests complete"
 
 .PHONY: clean
 clean: ## Cleanup temporary build artifacts
