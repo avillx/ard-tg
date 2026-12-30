@@ -15,6 +15,9 @@ T = TypeVar("T", bound="ServerGatewayConfigHttpGateway")
 class ServerGatewayConfigHttpGateway:
     """Connect to a remote MCP server via URL.
 
+    Example:
+        {'url': 'https://mcp.example.com/sse', 'token': 'secret-token'}
+
     Attributes:
         url (str):
         token (str | Unset):

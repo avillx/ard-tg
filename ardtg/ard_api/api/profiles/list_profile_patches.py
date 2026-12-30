@@ -1,22 +1,19 @@
 from http import HTTPStatus
-from typing import Any, cast
-from urllib.parse import quote
+from typing import Any
 
 import httpx2
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.error import Error
+from ...models.list_profile_patches_response_200 import ListProfilePatchesResponse200
 from ...types import Response
 
 
-def _get_kwargs(
-    id: str,
-) -> dict[str, Any]:
+def _get_kwargs() -> dict[str, Any]:
 
     _kwargs: dict[str, Any] = {
-        "method": "delete",
-        "url": "/profile/{id}".format(id=quote(str(id), safe="")),
+        "method": "get",
+        "url": "/profile",
     }
 
     return _kwargs
@@ -24,15 +21,11 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Any | Error | None:
+) -> ListProfilePatchesResponse200 | None:
     if response.status_code == 200:
-        response_200 = cast("Any", None)
+        response_200 = ListProfilePatchesResponse200.from_dict(response.json())
+
         return response_200
-
-    if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
-
-        return response_400
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -41,7 +34,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | Error]:
+) -> Response[ListProfilePatchesResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -51,28 +44,23 @@ def _build_response(
 
 
 def sync_detailed(
-    id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
-    """Delete a profile
+) -> Response[ListProfilePatchesResponse200]:
+    """List all profile patches
 
-     Deletes a profile and all its associated sessions and memory records.
-
-    Args:
-        id (str):
+     Returns the user-defined profile patches keyed by profile ID. An assembled
+    profile is produced by applying its patch on top of the base profile.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[ListProfilePatchesResponse200]
     """
 
-    kwargs = _get_kwargs(
-        id=id,
-    )
+    kwargs = _get_kwargs()
 
     response = client.get_httpx_client().request(
         **kwargs,
@@ -82,54 +70,45 @@ def sync_detailed(
 
 
 def sync(
-    id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | None:
-    """Delete a profile
+) -> ListProfilePatchesResponse200 | None:
+    """List all profile patches
 
-     Deletes a profile and all its associated sessions and memory records.
-
-    Args:
-        id (str):
+     Returns the user-defined profile patches keyed by profile ID. An assembled
+    profile is produced by applying its patch on top of the base profile.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        ListProfilePatchesResponse200
     """
 
     return sync_detailed(
-        id=id,
         client=client,
     ).parsed
 
 
 async def asyncio_detailed(
-    id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
-    """Delete a profile
+) -> Response[ListProfilePatchesResponse200]:
+    """List all profile patches
 
-     Deletes a profile and all its associated sessions and memory records.
-
-    Args:
-        id (str):
+     Returns the user-defined profile patches keyed by profile ID. An assembled
+    profile is produced by applying its patch on top of the base profile.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[ListProfilePatchesResponse200]
     """
 
-    kwargs = _get_kwargs(
-        id=id,
-    )
+    kwargs = _get_kwargs()
 
     response = await client.get_async_httpx_client().request(**kwargs)
 
@@ -137,28 +116,24 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | None:
-    """Delete a profile
+) -> ListProfilePatchesResponse200 | None:
+    """List all profile patches
 
-     Deletes a profile and all its associated sessions and memory records.
-
-    Args:
-        id (str):
+     Returns the user-defined profile patches keyed by profile ID. An assembled
+    profile is produced by applying its patch on top of the base profile.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        ListProfilePatchesResponse200
     """
 
     return (
         await asyncio_detailed(
-            id=id,
             client=client,
         )
     ).parsed

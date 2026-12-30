@@ -8,7 +8,6 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.task_patch import TaskPatch
-from ...models.validation_error import ValidationError
 from ...types import Response
 
 
@@ -34,13 +33,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     if response.status_code == 200:
         response_200 = cast("Any", None)
         return response_200
 
     if response.status_code == 400:
-        response_400 = ValidationError.from_dict(response.json())
+        response_400 = Error.from_dict(response.json())
 
         return response_400
 
@@ -56,7 +55,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -70,22 +69,24 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: TaskPatch,
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     """Patch a task
 
      Partially updates a task. Only the supplied fields are updated.
-    To deactivate a task, set `active` to `false`.
+    A task exists only while it is scheduled: when its schedule stops the task
+    is removed, and a oneshot task is deleted after it has run once.
 
     Args:
         name (str):
-        body (TaskPatch): Partial update for a task. Only supplied fields are updated.
+        body (TaskPatch): Partial update for a task. Only supplied fields are updated. Example:
+            {'schedule': '0 10 * * *'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -105,22 +106,24 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: TaskPatch,
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     """Patch a task
 
      Partially updates a task. Only the supplied fields are updated.
-    To deactivate a task, set `active` to `false`.
+    A task exists only while it is scheduled: when its schedule stops the task
+    is removed, and a oneshot task is deleted after it has run once.
 
     Args:
         name (str):
-        body (TaskPatch): Partial update for a task. Only supplied fields are updated.
+        body (TaskPatch): Partial update for a task. Only supplied fields are updated. Example:
+            {'schedule': '0 10 * * *'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | ValidationError
+        Any | Error
     """
 
     return sync_detailed(
@@ -135,22 +138,24 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: TaskPatch,
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     """Patch a task
 
      Partially updates a task. Only the supplied fields are updated.
-    To deactivate a task, set `active` to `false`.
+    A task exists only while it is scheduled: when its schedule stops the task
+    is removed, and a oneshot task is deleted after it has run once.
 
     Args:
         name (str):
-        body (TaskPatch): Partial update for a task. Only supplied fields are updated.
+        body (TaskPatch): Partial update for a task. Only supplied fields are updated. Example:
+            {'schedule': '0 10 * * *'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -168,22 +173,24 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: TaskPatch,
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     """Patch a task
 
      Partially updates a task. Only the supplied fields are updated.
-    To deactivate a task, set `active` to `false`.
+    A task exists only while it is scheduled: when its schedule stops the task
+    is removed, and a oneshot task is deleted after it has run once.
 
     Args:
         name (str):
-        body (TaskPatch): Partial update for a task. Only supplied fields are updated.
+        body (TaskPatch): Partial update for a task. Only supplied fields are updated. Example:
+            {'schedule': '0 10 * * *'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | ValidationError
+        Any | Error
     """
 
     return (

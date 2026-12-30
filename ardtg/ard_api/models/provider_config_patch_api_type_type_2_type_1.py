@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class ProviderConfigPatchApiType(StrEnum):
+class ProviderConfigPatchApiTypeType2Type1(StrEnum):
     OPENAI = "openai"
 
     def __str__(self) -> str:

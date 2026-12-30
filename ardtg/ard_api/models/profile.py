@@ -13,30 +13,36 @@ T = TypeVar("T", bound="Profile")
 
 @_attrs_define
 class Profile:
-    """Configuration for a profile. At minimum, a model must be specified.
+    """An assembled profile: the default base profile with the user `base` patch
+    applied, and then the profile's own patch applied.
 
     Example:
-        {'model': 'gpt-4', 'memory': True, 'description': 'General assistant', 'tool_servers': ['filesystem']}
+            {'id': 'assistant', 'model': 'gpt-4', 'has_memory': True, 'description': 'General assistant', 'tool_servers':
+                ['filesystem']}
 
     Attributes:
-        model (str | Unset): Model identifier.
-        memory (bool | Unset): Whether memory is enabled.
-        description (str | Unset):
-        tool_servers (list[str] | Unset): Allowed tool server names.
-        system_prompt (str | Unset): Custom system prompt.
+            id (str | Unset): ID of the assembled profile.
+            model (str | Unset): Model identifier. Empty string means any/default model.
+            has_memory (bool | Unset): Whether memory is enabled.
+            description (str | Unset):
+            tool_servers (list[str] | Unset): Allowed tool server names.
+            system_prompt (str | Unset): Assembled system prompt.
     """
 
+    id: str | Unset = UNSET
     model: str | Unset = UNSET
-    memory: bool | Unset = UNSET
+    has_memory: bool | Unset = UNSET
     description: str | Unset = UNSET
     tool_servers: list[str] | Unset = UNSET
     system_prompt: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        id = self.id
+
         model = self.model
 
-        memory = self.memory
+        has_memory = self.has_memory
 
         description = self.description
 
@@ -49,10 +55,12 @@ class Profile:
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
+        if id is not UNSET:
+            field_dict["id"] = id
         if model is not UNSET:
             field_dict["model"] = model
-        if memory is not UNSET:
-            field_dict["memory"] = memory
+        if has_memory is not UNSET:
+            field_dict["has_memory"] = has_memory
         if description is not UNSET:
             field_dict["description"] = description
         if tool_servers is not UNSET:
@@ -65,9 +73,11 @@ class Profile:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
+        id = d.pop("id", UNSET)
+
         model = d.pop("model", UNSET)
 
-        memory = d.pop("memory", UNSET)
+        has_memory = d.pop("has_memory", UNSET)
 
         description = d.pop("description", UNSET)
 
@@ -76,8 +86,9 @@ class Profile:
         system_prompt = d.pop("system_prompt", UNSET)
 
         profile = cls(
+            id=id,
             model=model,
-            memory=memory,
+            has_memory=has_memory,
             description=description,
             tool_servers=tool_servers,
             system_prompt=system_prompt,

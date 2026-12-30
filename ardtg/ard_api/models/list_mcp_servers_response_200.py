@@ -15,6 +15,13 @@ T = TypeVar("T", bound="ListMcpServersResponse200")
 
 @_attrs_define
 class ListMcpServersResponse200:
+    """
+    Example:
+        {'weather': {'config': {'http_gateway': {'url': 'https://mcp.example.com/sse'}}, 'tools': {'get_weather': 'Fetch
+            current weather.'}}}
+
+    """
+
     additional_properties: dict[str, MCPServerInfo] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

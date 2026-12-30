@@ -31,10 +31,10 @@ def _parse_response(
 
         return response_200
 
-    if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
 
-        return response_400
+        return response_404
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -57,10 +57,11 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | Profile]:
-    """Get a profile by ID
+    """Get an assembled profile by ID
 
-     Returns the profile configuration including model, memory settings, prompt, and allowed tool
-    servers.
+     Returns the profile configuration assembled from the base profile plus the
+    patch for the given ID. The reserved IDs `default` and `base` both return
+    the base profile.
 
     Args:
         id (str):
@@ -89,10 +90,11 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | Profile | None:
-    """Get a profile by ID
+    """Get an assembled profile by ID
 
-     Returns the profile configuration including model, memory settings, prompt, and allowed tool
-    servers.
+     Returns the profile configuration assembled from the base profile plus the
+    patch for the given ID. The reserved IDs `default` and `base` both return
+    the base profile.
 
     Args:
         id (str):
@@ -116,10 +118,11 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | Profile]:
-    """Get a profile by ID
+    """Get an assembled profile by ID
 
-     Returns the profile configuration including model, memory settings, prompt, and allowed tool
-    servers.
+     Returns the profile configuration assembled from the base profile plus the
+    patch for the given ID. The reserved IDs `default` and `base` both return
+    the base profile.
 
     Args:
         id (str):
@@ -146,10 +149,11 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | Profile | None:
-    """Get a profile by ID
+    """Get an assembled profile by ID
 
-     Returns the profile configuration including model, memory settings, prompt, and allowed tool
-    servers.
+     Returns the profile configuration assembled from the base profile plus the
+    patch for the given ID. The reserved IDs `default` and `base` both return
+    the base profile.
 
     Args:
         id (str):

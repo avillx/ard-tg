@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar, cast
+from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -14,25 +14,27 @@ T = TypeVar("T", bound="TaskConfig")
 @_attrs_define
 class TaskConfig:
     """Configuration for a periodic autonomous task.
-    Tasks are executed on a cron schedule and send requests to profile recipients.
+    Tasks are executed on a cron schedule and send requests to a single profile.
+
+    Example:
+            {'name': 'daily_report', 'description': 'Generate the daily report', 'profile': 'assistant', 'schedule': '0 9 *
+                * 1', 'request': "Summarize yesterday's activity", 'oneshot': False}
 
     Attributes:
-            name (str):
+            name (str):  Example: daily_report.
             description (str):
-            recipients (list[str]): Profile IDs that receive the task.
+            profile (str): ID of the profile that receives the task.
             schedule (str): 5-field cron expression (minute hour day-of-month month day-of-week), e.g. `0 9 * * 1`. Example:
                 0 9 * * 1.
             request (str): The task request text.
-            active (bool | Unset): Whether the task is active.
             oneshot (bool | Unset): Whether the task runs only once.
     """
 
     name: str
     description: str
-    recipients: list[str]
+    profile: str
     schedule: str
     request: str
-    active: bool | Unset = UNSET
     oneshot: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -41,13 +43,11 @@ class TaskConfig:
 
         description = self.description
 
-        recipients = self.recipients
+        profile = self.profile
 
         schedule = self.schedule
 
         request = self.request
-
-        active = self.active
 
         oneshot = self.oneshot
 
@@ -57,13 +57,11 @@ class TaskConfig:
             {
                 "name": name,
                 "description": description,
-                "recipients": recipients,
+                "profile": profile,
                 "schedule": schedule,
                 "request": request,
             }
         )
-        if active is not UNSET:
-            field_dict["active"] = active
         if oneshot is not UNSET:
             field_dict["oneshot"] = oneshot
 
@@ -76,23 +74,20 @@ class TaskConfig:
 
         description = d.pop("description")
 
-        recipients = cast("list[str]", d.pop("recipients"))
+        profile = d.pop("profile")
 
         schedule = d.pop("schedule")
 
         request = d.pop("request")
-
-        active = d.pop("active", UNSET)
 
         oneshot = d.pop("oneshot", UNSET)
 
         task_config = cls(
             name=name,
             description=description,
-            recipients=recipients,
+            profile=profile,
             schedule=schedule,
             request=request,
-            active=active,
             oneshot=oneshot,
         )
 

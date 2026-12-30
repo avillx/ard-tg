@@ -7,20 +7,19 @@ import httpx2
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.profile import Profile
-from ...models.validation_error import ValidationError
+from ...models.profile_patch import ProfilePatch
 from ...types import Response
 
 
 def _get_kwargs(
     id: str,
     *,
-    body: Profile,
+    body: ProfilePatch,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
     _kwargs: dict[str, Any] = {
-        "method": "put",
+        "method": "post",
         "url": "/profile/{id}".format(id=quote(str(id), safe="")),
     }
 
@@ -34,29 +33,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     if response.status_code == 200:
         response_200 = cast("Any", None)
         return response_200
 
     if response.status_code == 400:
-
-        def _parse_response_400(data: object) -> Error | ValidationError:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError
-                response_400_type_0 = Error.from_dict(data)
-
-                return response_400_type_0
-            except TypeError, ValueError, AttributeError, KeyError:
-                pass
-            if not isinstance(data, dict):
-                raise TypeError
-            response_400_type_1 = ValidationError.from_dict(data)
-
-            return response_400_type_1
-
-        response_400 = _parse_response_400(response.json())
+        response_400 = Error.from_dict(response.json())
 
         return response_400
 
@@ -67,7 +50,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -80,17 +63,21 @@ def sync_detailed(
     id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Profile,
-) -> Response[Any | Error | ValidationError]:
-    """Update a profile
+    body: ProfilePatch,
+) -> Response[Any | Error]:
+    """Save a profile patch
 
-     Fully replaces the profile configuration. This is a PUT operation — all fields
-    must be provided.
+     Creates or replaces the profile patch for the ID given in the path.
+    Only supplied fields change the resulting profile. The ID `default` is
+    reserved and cannot be saved; use `base` to customise the base profile
+    shared by all profiles.
 
     Args:
         id (str):
-        body (Profile): Configuration for a profile. At minimum, a model must be specified.
-            Example: {'model': 'gpt-4', 'memory': True, 'description': 'General assistant',
+        body (ProfilePatch): A partial profile definition. Only supplied fields override the base
+            profile when the patch is applied. `system_prompt` is appended to the
+            base prompt and `tool_servers` are merged without duplicates.
+             Example: {'model': 'gpt-4', 'has_memory': True, 'description': 'General assistant',
             'tool_servers': ['filesystem']}.
 
     Raises:
@@ -98,7 +85,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -117,17 +104,21 @@ def sync(
     id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Profile,
-) -> Any | Error | ValidationError | None:
-    """Update a profile
+    body: ProfilePatch,
+) -> Any | Error | None:
+    """Save a profile patch
 
-     Fully replaces the profile configuration. This is a PUT operation — all fields
-    must be provided.
+     Creates or replaces the profile patch for the ID given in the path.
+    Only supplied fields change the resulting profile. The ID `default` is
+    reserved and cannot be saved; use `base` to customise the base profile
+    shared by all profiles.
 
     Args:
         id (str):
-        body (Profile): Configuration for a profile. At minimum, a model must be specified.
-            Example: {'model': 'gpt-4', 'memory': True, 'description': 'General assistant',
+        body (ProfilePatch): A partial profile definition. Only supplied fields override the base
+            profile when the patch is applied. `system_prompt` is appended to the
+            base prompt and `tool_servers` are merged without duplicates.
+             Example: {'model': 'gpt-4', 'has_memory': True, 'description': 'General assistant',
             'tool_servers': ['filesystem']}.
 
     Raises:
@@ -135,7 +126,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | ValidationError
+        Any | Error
     """
 
     return sync_detailed(
@@ -149,17 +140,21 @@ async def asyncio_detailed(
     id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Profile,
-) -> Response[Any | Error | ValidationError]:
-    """Update a profile
+    body: ProfilePatch,
+) -> Response[Any | Error]:
+    """Save a profile patch
 
-     Fully replaces the profile configuration. This is a PUT operation — all fields
-    must be provided.
+     Creates or replaces the profile patch for the ID given in the path.
+    Only supplied fields change the resulting profile. The ID `default` is
+    reserved and cannot be saved; use `base` to customise the base profile
+    shared by all profiles.
 
     Args:
         id (str):
-        body (Profile): Configuration for a profile. At minimum, a model must be specified.
-            Example: {'model': 'gpt-4', 'memory': True, 'description': 'General assistant',
+        body (ProfilePatch): A partial profile definition. Only supplied fields override the base
+            profile when the patch is applied. `system_prompt` is appended to the
+            base prompt and `tool_servers` are merged without duplicates.
+             Example: {'model': 'gpt-4', 'has_memory': True, 'description': 'General assistant',
             'tool_servers': ['filesystem']}.
 
     Raises:
@@ -167,7 +162,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -184,17 +179,21 @@ async def asyncio(
     id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Profile,
-) -> Any | Error | ValidationError | None:
-    """Update a profile
+    body: ProfilePatch,
+) -> Any | Error | None:
+    """Save a profile patch
 
-     Fully replaces the profile configuration. This is a PUT operation — all fields
-    must be provided.
+     Creates or replaces the profile patch for the ID given in the path.
+    Only supplied fields change the resulting profile. The ID `default` is
+    reserved and cannot be saved; use `base` to customise the base profile
+    shared by all profiles.
 
     Args:
         id (str):
-        body (Profile): Configuration for a profile. At minimum, a model must be specified.
-            Example: {'model': 'gpt-4', 'memory': True, 'description': 'General assistant',
+        body (ProfilePatch): A partial profile definition. Only supplied fields override the base
+            profile when the patch is applied. `system_prompt` is appended to the
+            base prompt and `tool_servers` are merged without duplicates.
+             Example: {'model': 'gpt-4', 'has_memory': True, 'description': 'General assistant',
             'tool_servers': ['filesystem']}.
 
     Raises:
@@ -202,7 +201,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | ValidationError
+        Any | Error
     """
 
     return (

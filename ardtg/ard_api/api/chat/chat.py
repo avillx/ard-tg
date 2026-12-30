@@ -125,6 +125,10 @@ def _parse_response(
         response_400 = cast("Any", None)
         return response_400
 
+    if response.status_code == 500:
+        response_500 = cast("Any", None)
+        return response_500
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     return None
@@ -170,12 +174,13 @@ def sync_detailed(
      Initiates a chat completion in the given session and streams events via
     Server-Sent Events (SSE). Each event is a JSON object prefixed with `data: `.
     The stream ends with `data: [DONE]`.
-    On failure the server emits an SSE `error: <json>` frame; the status is `400`
-    when the failure happens before the first event, otherwise it stays `200`.
+    On failure the server emits an SSE `error: <json>` frame; if the failure
+    happens before the first event the HTTP status is `400` or `500`, otherwise
+    the stream stays `200` and the error arrives as a frame.
 
     Args:
         session (str):
-        body (ChatBody):
+        body (ChatBody):  Example: {'user_request': [{'text': 'Hello!', 'image_url': ''}]}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -218,12 +223,13 @@ def sync(
      Initiates a chat completion in the given session and streams events via
     Server-Sent Events (SSE). Each event is a JSON object prefixed with `data: `.
     The stream ends with `data: [DONE]`.
-    On failure the server emits an SSE `error: <json>` frame; the status is `400`
-    when the failure happens before the first event, otherwise it stays `200`.
+    On failure the server emits an SSE `error: <json>` frame; if the failure
+    happens before the first event the HTTP status is `400` or `500`, otherwise
+    the stream stays `200` and the error arrives as a frame.
 
     Args:
         session (str):
-        body (ChatBody):
+        body (ChatBody):  Example: {'user_request': [{'text': 'Hello!', 'image_url': ''}]}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -260,12 +266,13 @@ async def asyncio_detailed(
      Initiates a chat completion in the given session and streams events via
     Server-Sent Events (SSE). Each event is a JSON object prefixed with `data: `.
     The stream ends with `data: [DONE]`.
-    On failure the server emits an SSE `error: <json>` frame; the status is `400`
-    when the failure happens before the first event, otherwise it stays `200`.
+    On failure the server emits an SSE `error: <json>` frame; if the failure
+    happens before the first event the HTTP status is `400` or `500`, otherwise
+    the stream stays `200` and the error arrives as a frame.
 
     Args:
         session (str):
-        body (ChatBody):
+        body (ChatBody):  Example: {'user_request': [{'text': 'Hello!', 'image_url': ''}]}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -306,12 +313,13 @@ async def asyncio(
      Initiates a chat completion in the given session and streams events via
     Server-Sent Events (SSE). Each event is a JSON object prefixed with `data: `.
     The stream ends with `data: [DONE]`.
-    On failure the server emits an SSE `error: <json>` frame; the status is `400`
-    when the failure happens before the first event, otherwise it stays `200`.
+    On failure the server emits an SSE `error: <json>` frame; if the failure
+    happens before the first event the HTTP status is `400` or `500`, otherwise
+    the stream stays `200` and the error arrives as a frame.
 
     Args:
         session (str):
-        body (ChatBody):
+        body (ChatBody):  Example: {'user_request': [{'text': 'Hello!', 'image_url': ''}]}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -22,9 +22,9 @@ class ProvidedToolCallEvent:
 
     Attributes:
         type_ (ProvidedToolCallEventType):
-        tool (str): Tool name.
-        agent_id (str): Profile identifier.
-        session_id (str): Session identifier.
+        tool (str): Name of the client-provided tool.
+        agent_id (str): ID of the profile owning the session.
+        session_id (str): ID of the session receiving the tool call.
         args (ProvidedToolCallEventArgs | Unset): Tool arguments (omitted when the tool was called without arguments).
         result_id (str | Unset): URL-safe id for calling the /toolresult/{id} endpoint to resolve this call.
     """

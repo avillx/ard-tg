@@ -21,6 +21,9 @@ T = TypeVar("T", bound="ServerGatewayConfigCommandGateway")
 class ServerGatewayConfigCommandGateway:
     """Spawn a local MCP server process.
 
+    Example:
+        {'command': 'npx', 'args': ['-y', 'mcp-server-weather']}
+
     Attributes:
         command (str):
         args (list[str] | Unset):

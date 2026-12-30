@@ -8,7 +8,6 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.provider_config_patch import ProviderConfigPatch
-from ...models.validation_error import ValidationError
 from ...types import Response
 
 
@@ -34,13 +33,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     if response.status_code == 200:
         response_200 = cast("Any", None)
         return response_200
 
     if response.status_code == 400:
-        response_400 = ValidationError.from_dict(response.json())
+        response_400 = Error.from_dict(response.json())
 
         return response_400
 
@@ -56,7 +55,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -70,7 +69,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ProviderConfigPatch,
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     """Update a provider
 
      Partially updates a provider configuration. Only supplied fields are updated.
@@ -78,14 +77,14 @@ def sync_detailed(
     Args:
         name (str):
         body (ProviderConfigPatch): Partial update for a provider. Only supplied fields are
-            updated.
+            updated. Example: {'base_url': 'https://api.openai.com/v1'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -105,7 +104,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: ProviderConfigPatch,
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     """Update a provider
 
      Partially updates a provider configuration. Only supplied fields are updated.
@@ -113,14 +112,14 @@ def sync(
     Args:
         name (str):
         body (ProviderConfigPatch): Partial update for a provider. Only supplied fields are
-            updated.
+            updated. Example: {'base_url': 'https://api.openai.com/v1'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | ValidationError
+        Any | Error
     """
 
     return sync_detailed(
@@ -135,7 +134,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ProviderConfigPatch,
-) -> Response[Any | Error | ValidationError]:
+) -> Response[Any | Error]:
     """Update a provider
 
      Partially updates a provider configuration. Only supplied fields are updated.
@@ -143,14 +142,14 @@ async def asyncio_detailed(
     Args:
         name (str):
         body (ProviderConfigPatch): Partial update for a provider. Only supplied fields are
-            updated.
+            updated. Example: {'base_url': 'https://api.openai.com/v1'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -168,7 +167,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: ProviderConfigPatch,
-) -> Any | Error | ValidationError | None:
+) -> Any | Error | None:
     """Update a provider
 
      Partially updates a provider configuration. Only supplied fields are updated.
@@ -176,14 +175,14 @@ async def asyncio(
     Args:
         name (str):
         body (ProviderConfigPatch): Partial update for a provider. Only supplied fields are
-            updated.
+            updated. Example: {'base_url': 'https://api.openai.com/v1'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | ValidationError
+        Any | Error
     """
 
     return (

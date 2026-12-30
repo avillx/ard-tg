@@ -19,18 +19,21 @@ T = TypeVar("T", bound="ChatBody")
 @_attrs_define
 class ChatBody:
     """
+    Example:
+        {'user_request': [{'text': 'Hello!', 'image_url': ''}]}
+
     Attributes:
-        user_request (list[ContentPart]): User message content as an array of content parts. Must be non-empty.
+        user_request (list[ContentPart]): User message content as an array of content parts. Must be non-empty. Example:
+            [{'text': 'Hello!', 'image_url': ''}].
         logging (bool | Unset): Enable logging for this chat invocation. Default: False.
-        additional_prompt (str | Unset): Accepted for compatibility; not applied to the completion.
         tool_servers (list[ProvidedToolServer] | Unset): External client-side tool servers the agent can use for this
             call.
             The client guarantees execution and returns results via the tool result endpoint.
+             Example: [{'tools': [{'name': 'get_weather', 'description': 'Fetch current weather.'}]}].
     """
 
     user_request: list[ContentPart]
     logging: bool | Unset = False
-    additional_prompt: str | Unset = UNSET
     tool_servers: list[ProvidedToolServer] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -41,8 +44,6 @@ class ChatBody:
             user_request.append(user_request_item)
 
         logging = self.logging
-
-        additional_prompt = self.additional_prompt
 
         tool_servers: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.tool_servers, Unset):
@@ -60,8 +61,6 @@ class ChatBody:
         )
         if logging is not UNSET:
             field_dict["logging"] = logging
-        if additional_prompt is not UNSET:
-            field_dict["additional_prompt"] = additional_prompt
         if tool_servers is not UNSET:
             field_dict["tool_servers"] = tool_servers
 
@@ -82,8 +81,6 @@ class ChatBody:
 
         logging = d.pop("logging", UNSET)
 
-        additional_prompt = d.pop("additional_prompt", UNSET)
-
         _tool_servers = d.pop("tool_servers", UNSET)
         tool_servers: list[ProvidedToolServer] | Unset = UNSET
         if _tool_servers is not UNSET:
@@ -96,7 +93,6 @@ class ChatBody:
         chat_body = cls(
             user_request=user_request,
             logging=logging,
-            additional_prompt=additional_prompt,
             tool_servers=tool_servers,
         )
 

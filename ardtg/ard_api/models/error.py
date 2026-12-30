@@ -19,7 +19,7 @@ class Error:
         {'message': 'session is not exist'}
 
     Attributes:
-        message (str | Unset): Human-readable error message.
+        message (str | Unset): Human-readable error message. Example: session is not exist.
     """
 
     message: str | Unset = UNSET

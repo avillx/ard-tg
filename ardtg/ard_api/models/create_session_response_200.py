@@ -12,8 +12,11 @@ T = TypeVar("T", bound="CreateSessionResponse200")
 @_attrs_define
 class CreateSessionResponse200:
     """
+    Example:
+        {'id': 'sess_abc123'}
+
     Attributes:
-        id (str): The created session ID.
+        id (str): The created session ID. Example: sess_abc123.
     """
 
     id: str

@@ -22,8 +22,13 @@ class Session:
     """A session represents a conversation.
     It contains the message history, token usage, and timestamps.
 
+    Example:
+            {'session_id': 'sess_abc123', 'input_tokens': 1200, 'output_tokens': 340, 'created_at': '2025-01-01T10:00:00Z',
+                'updated_at': '2025-01-02T11:30:00Z', 'messages': [{'role': 'user', 'content': [{'text': 'Hello!', 'image_url':
+                ''}]}]}
+
     Attributes:
-            session_id (str):
+            session_id (str):  Example: sess_abc123.
             input_tokens (int):
             output_tokens (int):
             created_at (datetime.datetime):

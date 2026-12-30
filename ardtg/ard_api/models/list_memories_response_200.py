@@ -11,7 +11,12 @@ T = TypeVar("T", bound="ListMemoriesResponse200")
 
 @_attrs_define
 class ListMemoriesResponse200:
-    """Map of memory record name to its description."""
+    """Map of memory record name to its description.
+
+    Example:
+        {'week_25': 'Notes collected during week 25'}
+
+    """
 
     additional_properties: dict[str, str] = _attrs_field(init=False, factory=dict)
 

@@ -6,8 +6,8 @@ import httpx2
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.error import Error
 from ...models.server_gateway_config import ServerGatewayConfig
-from ...models.validation_error import ValidationError
 from ...types import Response
 
 
@@ -33,13 +33,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Any | ValidationError | None:
+) -> Any | Error | None:
     if response.status_code == 200:
         response_200 = cast("Any", None)
         return response_200
 
     if response.status_code == 400:
-        response_400 = ValidationError.from_dict(response.json())
+        response_400 = Error.from_dict(response.json())
 
         return response_400
 
@@ -50,7 +50,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | ValidationError]:
+) -> Response[Any | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -64,7 +64,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ServerGatewayConfig,
-) -> Response[Any | ValidationError]:
+) -> Response[Any | Error]:
     """Connect an MCP server
 
      Connects (or replaces) an MCP server with the ID given in the path.
@@ -78,13 +78,14 @@ def sync_detailed(
         body (ServerGatewayConfig): Exactly one of `http_gateway` or `command_gateway` must be
             provided.
             If neither or both are provided, the request is rejected with 400.
+             Example: {'http_gateway': {'url': 'https://mcp.example.com/sse'}}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -104,7 +105,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: ServerGatewayConfig,
-) -> Any | ValidationError | None:
+) -> Any | Error | None:
     """Connect an MCP server
 
      Connects (or replaces) an MCP server with the ID given in the path.
@@ -118,13 +119,14 @@ def sync(
         body (ServerGatewayConfig): Exactly one of `http_gateway` or `command_gateway` must be
             provided.
             If neither or both are provided, the request is rejected with 400.
+             Example: {'http_gateway': {'url': 'https://mcp.example.com/sse'}}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ValidationError
+        Any | Error
     """
 
     return sync_detailed(
@@ -139,7 +141,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ServerGatewayConfig,
-) -> Response[Any | ValidationError]:
+) -> Response[Any | Error]:
     """Connect an MCP server
 
      Connects (or replaces) an MCP server with the ID given in the path.
@@ -153,13 +155,14 @@ async def asyncio_detailed(
         body (ServerGatewayConfig): Exactly one of `http_gateway` or `command_gateway` must be
             provided.
             If neither or both are provided, the request is rejected with 400.
+             Example: {'http_gateway': {'url': 'https://mcp.example.com/sse'}}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ValidationError]
+        Response[Any | Error]
     """
 
     kwargs = _get_kwargs(
@@ -177,7 +180,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: ServerGatewayConfig,
-) -> Any | ValidationError | None:
+) -> Any | Error | None:
     """Connect an MCP server
 
      Connects (or replaces) an MCP server with the ID given in the path.
@@ -191,13 +194,14 @@ async def asyncio(
         body (ServerGatewayConfig): Exactly one of `http_gateway` or `command_gateway` must be
             provided.
             If neither or both are provided, the request is rejected with 400.
+             Example: {'http_gateway': {'url': 'https://mcp.example.com/sse'}}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ValidationError
+        Any | Error
     """
 
     return (

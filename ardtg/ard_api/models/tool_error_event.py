@@ -17,7 +17,7 @@ class ToolErrorEvent:
 
     Attributes:
         type_ (ToolErrorEventType):
-        cause (str): Human-readable error message.
+        cause (str): Why the tool execution failed.
         tool_name (str): Name of the tool that failed.
         args (str): Raw tool arguments as a JSON string (empty when the tool was called without arguments).
     """

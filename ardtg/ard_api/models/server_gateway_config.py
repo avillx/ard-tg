@@ -21,9 +21,14 @@ class ServerGatewayConfig:
     """Exactly one of `http_gateway` or `command_gateway` must be provided.
     If neither or both are provided, the request is rejected with 400.
 
+    Example:
+            {'http_gateway': {'url': 'https://mcp.example.com/sse'}}
+
     Attributes:
-            http_gateway (ServerGatewayConfigHttpGateway | Unset): Connect to a remote MCP server via URL.
-            command_gateway (ServerGatewayConfigCommandGateway | Unset): Spawn a local MCP server process.
+            http_gateway (ServerGatewayConfigHttpGateway | Unset): Connect to a remote MCP server via URL. Example: {'url':
+                'https://mcp.example.com/sse', 'token': 'secret-token'}.
+            command_gateway (ServerGatewayConfigCommandGateway | Unset): Spawn a local MCP server process. Example:
+                {'command': 'npx', 'args': ['-y', 'mcp-server-weather']}.
     """
 
     http_gateway: ServerGatewayConfigHttpGateway | Unset = UNSET

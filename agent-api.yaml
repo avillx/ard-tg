@@ -1,0 +1,1476 @@
+openapi: "3.0.3"
+info:
+  title: Agent Runtime Daemon API
+  description: REST API for managing profiles, sessions, tasks, MCP servers, memory, activity, providers, and streaming chat completions.
+  version: "1.6.0"
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Chat
+    description: Streaming chat completions for a session.
+  - name: Sessions
+    description: Create, list, get, and delete sessions.
+  - name: Tasks
+    description: Periodic autonomous tasks for profiles.
+  - name: MCP
+    description: Connect, disconnect, and list MCP servers.
+  - name: Memory
+    description: List and retrieve memory records.
+  - name: Activity
+    description: Retrieve activity logs and manage reporting config.
+  - name: Profiles
+    description: Manage profile patches and read assembled profiles.
+  - name: Providers
+    description: Configure API providers and model settings.
+  - name: Health
+    description: Server liveness probe.
+  - name: Tool Results
+    description: Resolve client-provided tool call results.
+
+paths:
+  # ── Chat ──────────────────────────────────────────────────────────────
+  /chat/{session}:
+    post:
+      tags: [Chat]
+      summary: Start a chat completion
+      description: |
+        Initiates a chat completion in the given session and streams events via
+        Server-Sent Events (SSE). Each event is a JSON object prefixed with `data: `.
+        The stream ends with `data: [DONE]`.
+        On failure the server emits an SSE `error: <json>` frame; if the failure
+        happens before the first event the HTTP status is `400` or `500`, otherwise
+        the stream stays `200` and the error arrives as a frame.
+      operationId: chat
+      parameters:
+        - $ref: "#/components/parameters/Session"
+      requestBody:
+        required: true
+        description: Chat completion request.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_request]
+              example:
+                user_request:
+                  - text: "Hello!"
+                    image_url: ""
+              properties:
+                user_request:
+                  type: array
+                  description: User message content as an array of content parts. Must be non-empty.
+                  example:
+                    - text: "Hello!"
+                      image_url: ""
+                  items:
+                    $ref: "#/components/schemas/ContentPart"
+                logging:
+                  type: boolean
+                  description: Enable logging for this chat invocation.
+                  default: false
+                tool_servers:
+                  type: array
+                  description: |
+                    External client-side tool servers the agent can use for this call.
+                    The client guarantees execution and returns results via the tool result endpoint.
+                  example:
+                    - tools:
+                        - name: "get_weather"
+                          description: "Fetch current weather."
+                  items:
+                    $ref: "#/components/schemas/ProvidedToolServer"
+      responses:
+        "200":
+          description: |
+            SSE stream of completion events. Each event is a JSON object wrapped as `data: <json>\n\n`.
+            The stream ends with `data: [DONE]`.
+          content:
+            text/event-stream:
+              example:
+                type: "complete"
+                done: false
+                completion: "Hello!"
+                tool_calls: []
+              schema:
+                $ref: "#/components/schemas/ChatEvent"
+        "400":
+          description: |
+            Bad request delivered as an SSE `error: <json>` frame
+            (for example, a malformed JSON body or a chat failure before the first event).
+        "500":
+          description: |
+            Internal failure delivered as an SSE `error: <json>` frame
+            (when it happens before the first event).
+
+  /chat/{session}/interrupt:
+    post:
+      tags: [Chat]
+      summary: Interrupt a running chat completion
+      description: Interrupts the current chat completion for the given session.
+      operationId: interruptChat
+      parameters:
+        - $ref: "#/components/parameters/Session"
+      responses:
+        "202":
+          description: Interruption accepted.
+
+  # ── Sessions ──────────────────────────────────────────────────────────
+  /session:
+    post:
+      tags: [Sessions]
+      summary: Create a new session
+      description: |
+        Creates a new session bound to a profile. A session holds the conversation
+        history, token usage, and metadata.
+      operationId: createSession
+      requestBody:
+        required: true
+        description: Session creation request.
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                profile_id: "assistant"
+                instruction: "Be concise."
+              properties:
+                profile_id:
+                  type: string
+                  description: Profile the session belongs to.
+                  example: "assistant"
+                instruction:
+                  type: string
+                  description: Optional initial instruction stored in session extras.
+                  example: "Be concise."
+      responses:
+        "200":
+          description: Session created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                example:
+                  id: "sess_abc123"
+                properties:
+                  id:
+                    type: string
+                    description: The created session ID.
+                    example: "sess_abc123"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    get:
+      tags: [Sessions]
+      summary: List sessions
+      description: |
+        Returns headers of all sessions. Broken (unreadable) session headers are
+        returned as entries with `session_id` and `error` filled in and the rest left empty.
+      operationId: listSessions
+      responses:
+        "200":
+          description: Array of session headers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionHeader"
+
+  /session/{session}:
+    get:
+      tags: [Sessions]
+      summary: Get a session by ID
+      description: Returns the full session data including message history, token usage, and timestamps.
+      operationId: getSession
+      parameters:
+        - $ref: "#/components/parameters/Session"
+      responses:
+        "200":
+          description: Full session data.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/MessageError"
+    delete:
+      tags: [Sessions]
+      summary: Delete a session
+      description: Deletes a session and all its messages. This action is irreversible.
+      operationId: deleteSession
+      parameters:
+        - $ref: "#/components/parameters/Session"
+      responses:
+        "200":
+          description: Session deleted.
+        "400":
+          $ref: "#/components/responses/MessageError"
+
+  # ── Health ─────────────────────────────────────────────────────────────
+  /health:
+    get:
+      tags: [Health]
+      summary: Return 200 when server run
+      operationId: healthProbe
+      responses:
+        "200":
+          description: healthy
+
+  # ── Tasks ─────────────────────────────────────────────────────────────
+  /task:
+    get:
+      tags: [Tasks]
+      summary: List all tasks
+      operationId: listTasks
+      responses:
+        "200":
+          description: All registered tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskConfig"
+
+  /task/{name}:
+    post:
+      tags: [Tasks]
+      summary: Create a task
+      description: |
+        Creates a periodic autonomous task. Tasks are executed on a cron schedule
+        and send requests to a single profile. The task `name` is taken
+        from the request body, not the path.
+      operationId: createTask
+      parameters:
+        - $ref: "#/components/parameters/TaskName"
+      requestBody:
+        required: true
+        description: Task to create.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskConfig"
+      responses:
+        "200":
+          description: Task created.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      tags: [Tasks]
+      summary: Delete a task
+      description: Deletes a task and stops its cron schedule.
+      operationId: deleteTask
+      parameters:
+        - $ref: "#/components/parameters/TaskName"
+      responses:
+        "200":
+          description: Task deleted.
+        "404":
+          $ref: "#/components/responses/MessageError"
+    patch:
+      tags: [Tasks]
+      summary: Patch a task
+      description: |
+        Partially updates a task. Only the supplied fields are updated.
+        A task exists only while it is scheduled: when its schedule stops the task
+        is removed, and a oneshot task is deleted after it has run once.
+      operationId: patchTask
+      parameters:
+        - $ref: "#/components/parameters/TaskName"
+      requestBody:
+        required: true
+        description: Task fields to update.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskPatch"
+      responses:
+        "200":
+          description: Task patched.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/MessageError"
+
+  # ── MCP ───────────────────────────────────────────────────────────────
+  /mcp:
+    get:
+      tags: [MCP]
+      summary: List connected MCP servers
+      description: |
+        Returns all currently connected MCP servers, keyed by server ID.
+        Each entry contains the gateway config and the server's tools.
+      operationId: listMCPServers
+      responses:
+        "200":
+          description: MCP servers with their configs and tools.
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  weather:
+                    config:
+                      http_gateway:
+                        url: "https://mcp.example.com/sse"
+                    tools:
+                      get_weather: "Fetch current weather."
+                additionalProperties:
+                  $ref: "#/components/schemas/MCPServerInfo"
+
+  /mcp/{mcp}:
+    post:
+      tags: [MCP]
+      summary: Connect an MCP server
+      description: |
+        Connects (or replaces) an MCP server with the ID given in the path.
+        Two connection methods are supported:
+        - `http_gateway`: connect to a remote MCP server via URL.
+        - `command_gateway`: spawn a local MCP server process.
+        Exactly one of `http_gateway` or `command_gateway` must be provided.
+      operationId: connectMCP
+      parameters:
+        - $ref: "#/components/parameters/MCPID"
+      requestBody:
+        required: true
+        description: Gateway configuration for the MCP server.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServerGatewayConfig"
+      responses:
+        "200":
+          description: MCP server connected.
+        "400":
+          description: Invalid config or the server failed to start.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [MCP]
+      summary: Disconnect an MCP server
+      description: |
+        Disconnects an MCP server by ID. The server's tools become unavailable
+        to profiles after disconnection.
+      operationId: disconnectMCP
+      parameters:
+        - $ref: "#/components/parameters/MCPID"
+      responses:
+        "200":
+          description: MCP server disconnected.
+
+  # ── Memory ────────────────────────────────────────────────────────────
+  /memory:
+    get:
+      tags: [Memory]
+      summary: List memory records
+      description: |
+        Returns the memory index — an object mapping memory record names
+        to their descriptions.
+      operationId: listMemories
+      responses:
+        "200":
+          description: Memory index.
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  week_25: "Notes collected during week 25"
+                additionalProperties:
+                  type: string
+                description: Map of memory record name to its description.
+
+  /memory/{memory_name}:
+    get:
+      tags: [Memory]
+      summary: Get a specific memory record
+      description: Returns the full content of a named memory record.
+      operationId: getMemory
+      parameters:
+        - $ref: "#/components/parameters/MemoryName"
+      responses:
+        "200":
+          description: Memory record content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemoryDetail"
+        "400":
+          $ref: "#/components/responses/MessageError"
+
+  # ── Activity ───────────────────────────────────────────────────────────
+  /activity:
+    get:
+      tags: [Activity]
+      summary: Get activity logs for a period
+      description: |
+        Retrieves activity logs for the given time range. The range is passed
+        as query parameters.
+      operationId: getActivity
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Start of the time range.
+          example: "2025-01-01T00:00:00Z"
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: End of the time range (optional, omitted means unbounded).
+          example: "2025-01-31T23:59:59Z"
+      responses:
+        "200":
+          description: Activity logs for the period.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /activity/config:
+    get:
+      tags: [Activity]
+      summary: Get activity reporting config
+      operationId: getActivityConfig
+      responses:
+        "200":
+          description: Current activity config.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityConfig"
+    post:
+      tags: [Activity]
+      summary: Update activity reporting config
+      operationId: setActivityConfig
+      requestBody:
+        required: true
+        description: New activity reporting settings.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityConfig"
+      responses:
+        "200":
+          description: Config saved.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  # ── Profiles ───────────────────────────────────────────────────────────
+  /profile:
+    get:
+      tags: [Profiles]
+      summary: List all profile patches
+      description: |
+        Returns the user-defined profile patches keyed by profile ID. An assembled
+        profile is produced by applying its patch on top of the base profile.
+      operationId: listProfilePatches
+      responses:
+        "200":
+          description: All configured profile patches keyed by profile ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Map of profile ID to its patch.
+                example:
+                  assistant:
+                    model: "gpt-4"
+                additionalProperties:
+                  $ref: "#/components/schemas/ProfilePatch"
+
+  /profile/{id}:
+    get:
+      tags: [Profiles]
+      summary: Get an assembled profile by ID
+      description: |
+        Returns the profile configuration assembled from the base profile plus the
+        patch for the given ID. The reserved IDs `default` and `base` both return
+        the base profile.
+      operationId: getProfile
+      parameters:
+        - $ref: "#/components/parameters/ProfileID"
+      responses:
+        "200":
+          description: Profile details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          $ref: "#/components/responses/MessageError"
+    post:
+      tags: [Profiles]
+      summary: Save a profile patch
+      description: |
+        Creates or replaces the profile patch for the ID given in the path.
+        Only supplied fields change the resulting profile. The ID `default` is
+        reserved and cannot be saved; use `base` to customise the base profile
+        shared by all profiles.
+      operationId: saveProfilePatch
+      parameters:
+        - $ref: "#/components/parameters/ProfileID"
+      requestBody:
+        required: true
+        description: Profile patch fields.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilePatch"
+      responses:
+        "200":
+          description: Profile patch saved.
+        "400":
+          description: |
+            Malformed JSON body, unknown model, or unknown tool server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [Profiles]
+      summary: Delete a profile patch
+      description: |
+        Deletes the profile patch for the ID and notifies all dependent services
+        (sessions, tasks, chat). The `default` profile cannot be deleted. Deleting
+        `base` is only possible when a user-defined base patch exists.
+      operationId: deleteProfilePatch
+      parameters:
+        - $ref: "#/components/parameters/ProfileID"
+      responses:
+        "200":
+          description: Profile patch deleted.
+        "400":
+          $ref: "#/components/responses/MessageError"
+        "404":
+          $ref: "#/components/responses/MessageError"
+
+  # ── Providers ──────────────────────────────────────────────────────────
+  /providers:
+    get:
+      tags: [Providers]
+      summary: List all providers
+      description: |
+        Returns all configured API providers. Providers are OpenAI-compatible
+        API endpoints.
+      operationId: listProviders
+      responses:
+        "200":
+          description: Array of provider configs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProviderConfig"
+    post:
+      tags: [Providers]
+      summary: Add a provider
+      description: |
+        Adds a new API provider. The provider must have a unique name, a base URL,
+        and an API type. The API key is stored separately via `key_ref`.
+      operationId: addProvider
+      requestBody:
+        required: true
+        description: Provider configuration.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderConfig"
+      responses:
+        "200":
+          description: Provider created (empty body).
+        "400":
+          description: Validation error or provider already exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                duplicates:
+                  summary: Provider already exists
+                  value:
+                    message: "provider already exist"
+                validation:
+                  summary: Validation error
+                  value:
+                    message: "name must be not empty"
+
+  /providers/{name}:
+    get:
+      tags: [Providers]
+      summary: Get a provider by name
+      description: Returns the full configuration of a provider, including its model configurations.
+      operationId: getProvider
+      parameters:
+        - $ref: "#/components/parameters/ProviderName"
+      responses:
+        "200":
+          description: Provider config.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderConfig"
+        "404":
+          $ref: "#/components/responses/MessageError"
+    patch:
+      tags: [Providers]
+      summary: Update a provider
+      description: |
+        Partially updates a provider configuration. Only supplied fields are updated.
+      operationId: updateProvider
+      parameters:
+        - $ref: "#/components/parameters/ProviderName"
+      requestBody:
+        required: true
+        description: Provider fields to update.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderConfigPatch"
+      responses:
+        "200":
+          description: Provider updated (empty body).
+        "400":
+          description: Invalid request body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/MessageError"
+    delete:
+      tags: [Providers]
+      summary: Delete a provider
+      description: Deletes a provider and all its model configurations.
+      operationId: deleteProvider
+      parameters:
+        - $ref: "#/components/parameters/ProviderName"
+      responses:
+        "200":
+          description: Provider deleted (empty body).
+        "404":
+          $ref: "#/components/responses/MessageError"
+
+  /providers/{name}/models/{model}:
+    post:
+      tags: [Providers]
+      summary: Set model configuration
+      description: |
+        Sets configuration for a model. The model name in the path is base64url-encoded.
+        Model configuration is provider-specific and may include settings like
+        temperature, max_tokens, and top_p.
+      operationId: setModelConfig
+      parameters:
+        - $ref: "#/components/parameters/ProviderName"
+        - $ref: "#/components/parameters/ModelName"
+      requestBody:
+        required: true
+        description: Model settings to apply.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelConfig"
+      responses:
+        "200":
+          description: Model configuration set (empty body).
+        "400":
+          description: Bad request or malformed JSON body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                badEncoding:
+                  summary: Bad base64url encoding
+                  value:
+                    message: "'model' path value bad encoding"
+                brokenJSON:
+                  summary: Malformed request body
+                  value:
+                    message: "broken json"
+                emptyModel:
+                  summary: Empty model name
+                  value:
+                    message: "empty model name"
+                unsupportedAPI:
+                  summary: Unsupported API type
+                  value:
+                    message: "api is not supported"
+        "404":
+          $ref: "#/components/responses/MessageError"
+    delete:
+      tags: [Providers]
+      summary: Delete a model configuration
+      description: |
+        Deletes a model configuration. The model name in the path is base64url-encoded.
+      operationId: deleteModelConfig
+      parameters:
+        - $ref: "#/components/parameters/ProviderName"
+        - $ref: "#/components/parameters/ModelName"
+      responses:
+        "200":
+          description: Model configuration deleted (empty body).
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                badEncoding:
+                  summary: Bad base64url encoding
+                  value:
+                    message: "model_name bad encoding"
+        "404":
+          $ref: "#/components/responses/MessageError"
+
+  # ── Provided Tool Result ──────────────────────────────────────────────
+  /toolresult/{id}:
+    post:
+      tags: [Tool Results]
+      summary: Resolve a provided tool call result
+      description: |
+        Called by the external tool server to provide the result of a tool call
+        that was previously emitted via `provided_toolcall` event during a chat stream.
+      operationId: resolveToolCall
+      parameters:
+        - $ref: "#/components/parameters/ToolResultID"
+      requestBody:
+        required: true
+        description: Tool call result payload.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToolResultPayload"
+      responses:
+        "200":
+          description: Result accepted.
+        "400":
+          $ref: "#/components/responses/MessageError"
+        "404":
+          $ref: "#/components/responses/MessageError"
+
+# ── Components ──────────────────────────────────────────────────────────
+components:
+  parameters:
+    Session:
+      name: session
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Session identifier.
+    TaskName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Task name.
+    ProviderName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Provider name.
+    MCPID:
+      name: mcp
+      in: path
+      required: true
+      schema:
+        type: string
+      description: MCP server ID.
+    MemoryName:
+      name: memory_name
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Memory record name.
+    ProfileID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Profile identifier.
+    ToolResultID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Tool call ID received in the `provided_toolcall` event.
+    ModelName:
+      name: model
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Base64url-encoded model name.
+
+  schemas:
+    # ── Generic ─────────────────────────────────────────────────────────
+    Error:
+      type: object
+      description: Error response.
+      properties:
+        message:
+          type: string
+          description: Human-readable error message.
+          example: "session is not exist"
+      example:
+        message: "session is not exist"
+
+    ContentPart:
+      type: object
+      description: A part of message content. Both fields are always present (empty when unused).
+      properties:
+        text:
+          type: string
+          description: Plain text content.
+        image_url:
+          type: string
+          description: |
+            Base64-encoded image data URL (e.g. `data:image/png;base64,...`).
+            Supported formats: PNG, JPEG, WebP, BMP.
+      example:
+        text: "Hello, how are you?"
+        image_url: ""
+
+    ToolCall:
+      type: object
+      description: A tool call made by the model during a chat completion.
+      required: [id, tool, args]
+      properties:
+        id:
+          type: string
+          description: Tool call ID assigned by the model provider.
+        tool:
+          type: string
+          description: Tool name.
+        args:
+          type: object
+          description: Tool arguments. The actual schema is determined by the tool definition.
+      example:
+        id: "call_abc123"
+        tool: "read"
+        args:
+          path: "/data/report.txt"
+
+    ToolRepr:
+      type: object
+      description: A mapping of tool name to its description.
+      additionalProperties:
+        type: string
+
+    # ── Session ─────────────────────────────────────────────────────────
+    SessionHeader:
+      type: object
+      description: |
+        Metadata for a single session. The `error` field is only present for
+        broken (unreadable) session headers.
+      required: [session_id, input_tokens, output_tokens, created_at, updated_at]
+      properties:
+        session_id:
+          type: string
+        input_tokens:
+          type: integer
+          format: int64
+        output_tokens:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        extras:
+          type: object
+          additionalProperties: true
+        error:
+          type: string
+          description: Present only when the session header is broken.
+      example:
+        session_id: "sess_abc123"
+        input_tokens: 1200
+        output_tokens: 340
+        created_at: "2025-01-01T10:00:00Z"
+        updated_at: "2025-01-02T11:30:00Z"
+
+    Session:
+      type: object
+      description: |
+        A session represents a conversation.
+        It contains the message history, token usage, and timestamps.
+      required: [session_id, input_tokens, output_tokens, created_at, updated_at, messages]
+      properties:
+        session_id:
+          type: string
+          example: "sess_abc123"
+        input_tokens:
+          type: integer
+          format: int64
+        output_tokens:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        extras:
+          type: object
+          additionalProperties: true
+        error:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+      example:
+        session_id: "sess_abc123"
+        input_tokens: 1200
+        output_tokens: 340
+        created_at: "2025-01-01T10:00:00Z"
+        updated_at: "2025-01-02T11:30:00Z"
+        messages:
+          - role: "user"
+            content:
+              - text: "Hello!"
+                image_url: ""
+
+    Message:
+      type: object
+      description: A single message in a session conversation.
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [agent, user, tool, system]
+          description: "Message role: `agent` (assistant response), `user`, `tool` (tool result), or `system`."
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentPart"
+        tool_calls:
+          type: array
+          description: Present only on `agent` messages.
+          items:
+            $ref: "#/components/schemas/ToolCall"
+
+    # ── Task ────────────────────────────────────────────────────────────
+    TaskConfig:
+      type: object
+      description: |
+        Configuration for a periodic autonomous task.
+        Tasks are executed on a cron schedule and send requests to a single profile.
+      required: [name, description, profile, schedule, request]
+      properties:
+        name:
+          type: string
+          example: "daily_report"
+        description:
+          type: string
+        profile:
+          type: string
+          description: ID of the profile that receives the task.
+        schedule:
+          type: string
+          description: "5-field cron expression (minute hour day-of-month month day-of-week), e.g. `0 9 * * 1`."
+          example: "0 9 * * 1"
+        request:
+          type: string
+          description: The task request text.
+        oneshot:
+          type: boolean
+          description: Whether the task runs only once.
+      example:
+        name: "daily_report"
+        description: "Generate the daily report"
+        profile: "assistant"
+        schedule: "0 9 * * 1"
+        request: "Summarize yesterday's activity"
+        oneshot: false
+
+    TaskPatch:
+      type: object
+      description: Partial update for a task. Only supplied fields are updated.
+      properties:
+        name:
+          type: string
+          nullable: true
+          example: "daily_report"
+        description:
+          type: string
+          nullable: true
+        profile:
+          type: string
+          nullable: true
+        schedule:
+          type: string
+          nullable: true
+        request:
+          type: string
+          nullable: true
+        oneshot:
+          type: boolean
+          nullable: true
+      example:
+        schedule: "0 10 * * *"
+
+    # ── Chat ────────────────────────────────────────────────────────────
+    ProvidedToolServer:
+      type: object
+      description: |
+        Client-provided tool servers available for a single chat call.
+        The client guarantees execution and returns results via the tool result endpoint.
+      required: [tools]
+      properties:
+        tools:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProvidedTool"
+        instruction:
+          type: string
+          description: Optional instruction for the agent about how to use these tools.
+
+    ProvidedTool:
+      type: object
+      description: A single client-provided tool with optional JSON Schema for parameters.
+      required: [name, description]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        schema:
+          type: object
+          description: Optional JSON Schema for the tool's parameters.
+
+    # ── Chat Events ─────────────────────────────────────────────────────
+    # Each SSE event is a flat JSON object with an inline `type` discriminator.
+
+    CompletionEvent:
+      type: object
+      description: A successful completion chunk. Emitted with type `complete`.
+      required: [type, done, completion, tool_calls]
+      properties:
+        type:
+          type: string
+          enum: [complete]
+        done:
+          type: boolean
+          description: Whether this is the final completion chunk.
+        completion:
+          type: string
+          description: The completion text chunk.
+        tool_calls:
+          type: array
+          description: Tool calls made by the model.
+          items:
+            $ref: "#/components/schemas/ToolCall"
+
+    CompletionMistakeEvent:
+      type: object
+      description: A completion failure. Emitted with type `complete_mistake`.
+      required: [type, error]
+      properties:
+        type:
+          type: string
+          enum: [complete_mistake]
+        error:
+          type: string
+          description: Human-readable error message from the completion attempt.
+
+    ToolErrorEvent:
+      type: object
+      description: A tool execution error. Emitted with type `tool_error`.
+      required: [type, cause, tool_name, args]
+      properties:
+        type:
+          type: string
+          enum: [tool_error]
+        cause:
+          type: string
+          description: Why the tool execution failed.
+        tool_name:
+          type: string
+          description: Name of the tool that failed.
+        args:
+          type: string
+          description: Raw tool arguments as a JSON string (empty when the tool was called without arguments).
+
+    ToolResultEvent:
+      type: object
+      description: Result of a tool call. Emitted with type `tool_result`.
+      required: [type, id, result]
+      properties:
+        type:
+          type: string
+          enum: [tool_result]
+        id:
+          type: string
+          description: Tool call ID.
+        result:
+          type: array
+          description: Tool call result content.
+          items:
+            $ref: "#/components/schemas/ContentPart"
+
+    LoopExitEvent:
+      type: object
+      description: The agent runtime stopped. Emitted with type `loop_exit`.
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [loop_exit]
+        cause:
+          type: string
+          description: Human-readable error message explaining why the loop exited (omitted when no error).
+
+    CompactionEvent:
+      type: object
+      description: Session context was compacted. Emitted with type `compaction`.
+      required: [type, message, result]
+      properties:
+        type:
+          type: string
+          enum: [compaction]
+        message:
+          type: string
+          description: Human-readable compaction status message.
+        result:
+          type: string
+          description: Compaction summary text.
+
+    ProvidedToolCallEvent:
+      type: object
+      description: The agent called a client-provided tool. Emitted with type `provided_toolcall`.
+      required: [type, tool, agent_id, session_id]
+      properties:
+        type:
+          type: string
+          enum: [provided_toolcall]
+        tool:
+          type: string
+          description: Name of the client-provided tool.
+        args:
+          type: object
+          description: Tool arguments (omitted when the tool was called without arguments).
+        result_id:
+          type: string
+          description: URL-safe id for calling the /toolresult/{id} endpoint to resolve this call.
+        agent_id:
+          type: string
+          description: ID of the profile owning the session.
+        session_id:
+          type: string
+          description: ID of the session receiving the tool call.
+
+    ChatEvent:
+      type: object
+      description: |
+        A single SSE event in the chat stream. A flat JSON object whose `type`
+        field determines the payload.
+      discriminator:
+        propertyName: type
+        mapping:
+          complete: "#/components/schemas/CompletionEvent"
+          complete_mistake: "#/components/schemas/CompletionMistakeEvent"
+          tool_result: "#/components/schemas/ToolResultEvent"
+          tool_error: "#/components/schemas/ToolErrorEvent"
+          loop_exit: "#/components/schemas/LoopExitEvent"
+          compaction: "#/components/schemas/CompactionEvent"
+          provided_toolcall: "#/components/schemas/ProvidedToolCallEvent"
+      oneOf:
+        - $ref: "#/components/schemas/CompletionEvent"
+        - $ref: "#/components/schemas/CompletionMistakeEvent"
+        - $ref: "#/components/schemas/ToolErrorEvent"
+        - $ref: "#/components/schemas/ToolResultEvent"
+        - $ref: "#/components/schemas/LoopExitEvent"
+        - $ref: "#/components/schemas/CompactionEvent"
+        - $ref: "#/components/schemas/ProvidedToolCallEvent"
+
+    # ── MCP ─────────────────────────────────────────────────────────────
+    ServerGatewayConfig:
+      type: object
+      description: |
+        Exactly one of `http_gateway` or `command_gateway` must be provided.
+        If neither or both are provided, the request is rejected with 400.
+      properties:
+        http_gateway:
+          type: object
+          required: [url]
+          properties:
+            url:
+              type: string
+            token:
+              type: string
+          description: Connect to a remote MCP server via URL.
+          example:
+            url: "https://mcp.example.com/sse"
+            token: "secret-token"
+        command_gateway:
+          type: object
+          required: [command]
+          properties:
+            command:
+              type: string
+            args:
+              type: array
+              items:
+                type: string
+            env:
+              type: object
+              additionalProperties:
+                type: string
+          description: Spawn a local MCP server process.
+          example:
+            command: "npx"
+            args:
+              - "-y"
+              - "mcp-server-weather"
+      example:
+        http_gateway:
+          url: "https://mcp.example.com/sse"
+
+    MCPServerInfo:
+      type: object
+      description: A connected MCP server with its config and tools.
+      required: [config, tools]
+      properties:
+        config:
+          $ref: "#/components/schemas/ServerGatewayConfig"
+        tools:
+          $ref: "#/components/schemas/ToolRepr"
+
+    # ── Memory ──────────────────────────────────────────────────────────
+    MemoryDetail:
+      type: object
+      description: Full content of a named memory record.
+      required: [memory_name, content]
+      properties:
+        memory_name:
+          type: string
+        content:
+          type: string
+      example:
+        memory_name: "week_25"
+        content: "The agent processed 15 tasks..."
+
+    # ── Activity ────────────────────────────────────────────────────────
+    ActivityRecord:
+      type: object
+      description: A single activity log entry.
+      required: [date, content]
+      properties:
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format.
+        content:
+          type: string
+      example:
+        date: "2025-01-01"
+        content: "Agent processed task: daily_report"
+
+    ActivityConfig:
+      type: object
+      description: Activity reporting configuration.
+      required: [enabled, interval, model]
+      properties:
+        enabled:
+          type: boolean
+        interval:
+          type: integer
+          format: int64
+          description: Flush interval in seconds.
+        model:
+          type: string
+          description: Model name used to generate activity summaries.
+      example:
+        enabled: true
+        interval: 120
+        model: "gpt-4"
+
+    # ── Profile ─────────────────────────────────────────────────────────
+    Profile:
+      type: object
+      description: |
+        An assembled profile: the default base profile with the user `base` patch
+        applied, and then the profile's own patch applied.
+      properties:
+        id:
+          type: string
+          description: ID of the assembled profile.
+        model:
+          type: string
+          description: Model identifier. Empty string means any/default model.
+        has_memory:
+          type: boolean
+          description: Whether memory is enabled.
+        description:
+          type: string
+        tool_servers:
+          type: array
+          description: Allowed tool server names.
+          items:
+            type: string
+        system_prompt:
+          type: string
+          description: Assembled system prompt.
+      example:
+        id: "assistant"
+        model: "gpt-4"
+        has_memory: true
+        description: "General assistant"
+        tool_servers:
+          - "filesystem"
+
+    ProfilePatch:
+      type: object
+      description: |
+        A partial profile definition. Only supplied fields override the base
+        profile when the patch is applied. `system_prompt` is appended to the
+        base prompt and `tool_servers` are merged without duplicates.
+      properties:
+        model:
+          type: string
+          nullable: true
+        has_memory:
+          type: boolean
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        tool_servers:
+          type: array
+          items:
+            type: string
+        system_prompt:
+          type: string
+          nullable: true
+      example:
+        model: "gpt-4"
+        has_memory: true
+        description: "General assistant"
+        tool_servers:
+          - "filesystem"
+
+    # ── Provider ────────────────────────────────────────────────────────
+    ProviderConfig:
+      type: object
+      description: Configuration for an API provider (OpenAI-compatible endpoint).
+      required: [name, base_url, api_type]
+      properties:
+        name:
+          type: string
+          description: Unique provider name.
+        base_url:
+          type: string
+          description: Base URL for the API endpoint.
+        key_ref:
+          type: string
+          description: Reference to the API key in secrets.
+        api_type:
+          type: string
+          enum: [openai]
+          description: API type.
+        models:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ModelConfig"
+          description: Model configurations keyed by model name.
+      example:
+        name: "openai"
+        base_url: "https://api.openai.com/v1"
+        api_type: "openai"
+        key_ref: "openai_key"
+        models:
+          gpt-4:
+            temperature: 0.7
+
+    ProviderConfigPatch:
+      type: object
+      description: Partial update for a provider. Only supplied fields are updated.
+      properties:
+        name:
+          type: string
+          nullable: true
+          example: "openai"
+        base_url:
+          type: string
+          nullable: true
+        key_ref:
+          type: string
+          nullable: true
+        api_type:
+          type: string
+          enum: [openai, null]
+          nullable: true
+      example:
+        base_url: "https://api.openai.com/v1"
+
+    ModelConfig:
+      type: object
+      description: |
+        Model configuration parameters. Provider-specific settings such as
+        `temperature`, `max_tokens`, `top_p`, etc.
+      additionalProperties: true
+      example:
+        temperature: 0.7
+        max_tokens: 4096
+        top_p: 1.0
+
+    # ── Provided Tool Result ────────────────────────────────────────────
+    ToolResultPayload:
+      type: object
+      description: Payload for resolving a client-provided tool call result.
+      required: [result]
+      properties:
+        result:
+          type: array
+          description: Result content parts returned by the external tool.
+          items:
+            $ref: "#/components/schemas/ContentPart"
+        error_message:
+          type: string
+          description: Error message to relay to the agent if the tool call failed.
+      example:
+        result:
+          - text: "Operation completed successfully"
+            image_url: ""
+        error_message: ""
+
+  responses:
+    MessageError:
+      description: Error with a human-readable message.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadRequest:
+      description: Bad request with a human-readable error message.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

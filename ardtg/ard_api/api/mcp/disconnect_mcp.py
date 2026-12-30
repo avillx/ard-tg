@@ -1,12 +1,11 @@
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 from urllib.parse import quote
 
 import httpx2
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.error import Error
 from ...types import Response
 
 
@@ -24,15 +23,9 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Any | Error | None:
+) -> Any | None:
     if response.status_code == 200:
-        response_200 = cast("Any", None)
-        return response_200
-
-    if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
-
-        return response_400
+        return None
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -41,7 +34,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | Error]:
+) -> Response[Any]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -54,7 +47,7 @@ def sync_detailed(
     mcp: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
+) -> Response[Any]:
     """Disconnect an MCP server
 
      Disconnects an MCP server by ID. The server's tools become unavailable
@@ -68,7 +61,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[Any]
     """
 
     kwargs = _get_kwargs(
@@ -82,38 +75,11 @@ def sync_detailed(
     return _build_response(client=client, response=response)
 
 
-def sync(
-    mcp: str,
-    *,
-    client: AuthenticatedClient | Client,
-) -> Any | Error | None:
-    """Disconnect an MCP server
-
-     Disconnects an MCP server by ID. The server's tools become unavailable
-    to profiles after disconnection.
-
-    Args:
-        mcp (str):
-
-    Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
-
-    Returns:
-        Any | Error
-    """
-
-    return sync_detailed(
-        mcp=mcp,
-        client=client,
-    ).parsed
-
-
 async def asyncio_detailed(
     mcp: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
+) -> Response[Any]:
     """Disconnect an MCP server
 
      Disconnects an MCP server by ID. The server's tools become unavailable
@@ -127,7 +93,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[Any]
     """
 
     kwargs = _get_kwargs(
@@ -137,32 +103,3 @@ async def asyncio_detailed(
     response = await client.get_async_httpx_client().request(**kwargs)
 
     return _build_response(client=client, response=response)
-
-
-async def asyncio(
-    mcp: str,
-    *,
-    client: AuthenticatedClient | Client,
-) -> Any | Error | None:
-    """Disconnect an MCP server
-
-     Disconnects an MCP server by ID. The server's tools become unavailable
-    to profiles after disconnection.
-
-    Args:
-        mcp (str):
-
-    Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
-
-    Returns:
-        Any | Error
-    """
-
-    return (
-        await asyncio_detailed(
-            mcp=mcp,
-            client=client,
-        )
-    ).parsed

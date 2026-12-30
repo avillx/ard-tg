@@ -14,9 +14,12 @@ T = TypeVar("T", bound="CreateSessionBody")
 @_attrs_define
 class CreateSessionBody:
     """
+    Example:
+        {'profile_id': 'assistant', 'instruction': 'Be concise.'}
+
     Attributes:
-        profile_id (str | Unset): Profile the session belongs to.
-        instruction (str | Unset): Optional initial instruction stored in session extras.
+        profile_id (str | Unset): Profile the session belongs to. Example: assistant.
+        instruction (str | Unset): Optional initial instruction stored in session extras. Example: Be concise..
     """
 
     profile_id: str | Unset = UNSET

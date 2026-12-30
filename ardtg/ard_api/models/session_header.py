@@ -21,6 +21,10 @@ class SessionHeader:
     """Metadata for a single session. The `error` field is only present for
     broken (unreadable) session headers.
 
+    Example:
+            {'session_id': 'sess_abc123', 'input_tokens': 1200, 'output_tokens': 340, 'created_at': '2025-01-01T10:00:00Z',
+                'updated_at': '2025-01-02T11:30:00Z'}
+
     Attributes:
             session_id (str):
             input_tokens (int):

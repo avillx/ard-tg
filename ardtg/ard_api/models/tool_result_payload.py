@@ -23,29 +23,29 @@ class ToolResultPayload:
         {'result': [{'text': 'Operation completed successfully', 'image_url': ''}], 'error_message': ''}
 
     Attributes:
-        result (list[ContentPart] | Unset): Tool call result content.
+        result (list[ContentPart]): Result content parts returned by the external tool.
         error_message (str | Unset): Error message to relay to the agent if the tool call failed.
     """
 
-    result: list[ContentPart] | Unset = UNSET
+    result: list[ContentPart]
     error_message: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        result: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.result, Unset):
-            result = []
-            for result_item_data in self.result:
-                result_item = result_item_data.to_dict()
-                result.append(result_item)
+        result = []
+        for result_item_data in self.result:
+            result_item = result_item_data.to_dict()
+            result.append(result_item)
 
         error_message = self.error_message
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if result is not UNSET:
-            field_dict["result"] = result
+        field_dict.update(
+            {
+                "result": result,
+            }
+        )
         if error_message is not UNSET:
             field_dict["error_message"] = error_message
 
@@ -56,14 +56,12 @@ class ToolResultPayload:
         from ..models.content_part import ContentPart  # noqa: PLC0415
 
         d = dict(src_dict)
-        _result = d.pop("result", UNSET)
-        result: list[ContentPart] | Unset = UNSET
-        if _result is not UNSET:
-            result = []
-            for result_item_data in _result:
-                result_item = ContentPart.from_dict(result_item_data)
+        result = []
+        _result = d.pop("result")
+        for result_item_data in _result:
+            result_item = ContentPart.from_dict(result_item_data)
 
-                result.append(result_item)
+            result.append(result_item)
 
         error_message = d.pop("error_message", UNSET)
 

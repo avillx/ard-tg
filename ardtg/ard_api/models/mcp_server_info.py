@@ -21,6 +21,7 @@ class MCPServerInfo:
     Attributes:
         config (ServerGatewayConfig): Exactly one of `http_gateway` or `command_gateway` must be provided.
             If neither or both are provided, the request is rejected with 400.
+             Example: {'http_gateway': {'url': 'https://mcp.example.com/sse'}}.
         tools (ToolRepr): A mapping of tool name to its description.
     """
 

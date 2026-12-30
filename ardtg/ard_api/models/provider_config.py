@@ -25,7 +25,7 @@ class ProviderConfig:
             'models': {'gpt-4': {'temperature': 0.7}}}
 
     Attributes:
-        name (str): Provider name.
+        name (str): Unique provider name.
         base_url (str): Base URL for the API endpoint.
         api_type (ProviderConfigApiType): API type.
         key_ref (str | Unset): Reference to the API key in secrets.
