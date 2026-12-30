@@ -27,6 +27,7 @@ class ProfileSetter(Protocol):
 
 class ProfileList(Protocol):
     def all_profiles(self) -> list[Profile]: ...
+    def get_selected_profile(self) -> str | DEFAULT_PROFILE: ...
 
 
 class ShowProfileHandler(TelegramHandler, CommandPrompter):
@@ -51,7 +52,11 @@ class ShowProfileHandler(TelegramHandler, CommandPrompter):
             _ = bot.send_message(message.chat.id, "⚠️ Can't get profiles")
             raise
 
-        rich_message = telebot_types.InputRichMessage(markdown=self._built_message(profiles))
+        current_profile = self._profile_list.get_selected_profile()
+
+        rich_message = telebot_types.InputRichMessage(
+            markdown=self._built_message(profiles, current_profile)
+        )
 
         _ = bot.send_rich_message(
             chat_id=message.chat.id,
@@ -59,7 +64,7 @@ class ShowProfileHandler(TelegramHandler, CommandPrompter):
             reply_markup=self._built_markup(profiles),
         )
 
-    def _built_message(self, profiles: list[Profile]) -> str:
+    def _built_message(self, profiles: list[Profile], current: str | DEFAULT_PROFILE) -> str:
         return "\n\n".join(
             [
                 "### 👤 Agent profiles:",
@@ -68,6 +73,9 @@ class ShowProfileHandler(TelegramHandler, CommandPrompter):
                     for p in profiles
                     if p.name is not DEFAULT_PROFILE
                 ],
+                f"**Selected**: {
+                    current if current != DEFAULT_PROFILE else DEFAULT_PROFILE_STRING_NAME
+                }",
             ],
         )
 
