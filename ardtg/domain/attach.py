@@ -1,8 +1,9 @@
+import contextlib
 from typing import TYPE_CHECKING, Protocol
 
 from ardtg.domain.contacts import ContactsGetError
 from ardtg.domain.error import ARDTGBuisnessLogicError, ARDTGError
-from ardtg.domain.session import SessionID, SessionSuperfluousSetError
+from ardtg.domain.session import NO_SESSION, SessionID, SessionSuperfluousSetError
 
 if TYPE_CHECKING:
     import logging
@@ -56,6 +57,7 @@ class Sender(Protocol):
 
 class SessionDefiner(Protocol):
     def set_session_id(self, session_id: SessionID, additional_time: float = 0.0) -> None: ...
+    def get_current_session_id(self) -> SessionID | NO_SESSION: ...
 
 
 class ContactChecker(Protocol):
@@ -98,17 +100,27 @@ class AttachService:
         except ContactsGetError as err:
             raise AttachEnsureContactError(chat_id, err) from err
 
-        try:
-            self._session_definer.set_session_id(
-                session_id=session_id,
-                additional_time=await_time,
-            )
-        except SessionSuperfluousSetError as err:
-            raise AttachIsSuperflousError(session_id) from err
+        # Fast check before run actual session set.
+        # It is has some toctou but is not actaul problem
+        # one expected error after sending message is superfuous
+        # this mean session already setted and user recieve message
+        # the logic is work as expected.
+        prev_sess = self._session_definer.get_current_session_id()
+        if session_id == prev_sess:
+            raise AttachIsSuperflousError(session_id)
 
         try:
             self._sender.send(chat_id, message)
         except Exception as err:
             raise AttachSendMessageError(chat_id, session_id, err) from err
+
+        # this ignored cause nothing to actually raise
+        # message already sended. session_id setted
+        # superfluous prevents by session definer check before
+        with contextlib.suppress(SessionSuperfluousSetError):
+            self._session_definer.set_session_id(
+                session_id=session_id,
+                additional_time=await_time,
+            )
 
         self._logger.info("session %s attached to chat %s", session_id, chat_id)

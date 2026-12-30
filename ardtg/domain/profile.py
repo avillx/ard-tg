@@ -15,8 +15,8 @@ ProfileName = str
 
 # Names requred for search in agent returned result
 # Cause in should not exist in ard-tg domain as is
-GLOBAL_PROFILE_STRING_NAME: ProfileName = "global"
 DEFAULT_PROFILE_STRING_NAME: ProfileName = "default"
+BASE_PROFILE_STRING_NAME: ProfileName = "base"
 
 
 class ProfileError(ARDTGError):
@@ -83,7 +83,7 @@ class ProfileService:
         except Exception as err:
             raise ProfileListError(err) from err
 
-        profiles = with_no_(profiles, GLOBAL_PROFILE_STRING_NAME, DEFAULT_PROFILE_STRING_NAME)
+        profiles = with_no_(profiles, BASE_PROFILE_STRING_NAME)
         profiles.append(_built_default_profile())
 
         return profiles

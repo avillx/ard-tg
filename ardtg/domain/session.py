@@ -134,6 +134,11 @@ class SessionService:
             self._last_update = self._time.now()
             self._actual_session = session_id
 
+    def get_current_session_id(self) -> SessionID | NO_SESSION:
+        """Get the current session has no side effects."""
+        with self._mutex:
+            return self._actual_session
+
     def get_unexpired_session_id(self) -> SessionID:
         """Get the session, creating a new one when it is unset or expired."""
         with self._mutex:
