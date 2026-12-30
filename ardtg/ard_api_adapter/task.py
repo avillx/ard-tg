@@ -42,10 +42,9 @@ class AgentAPITaskListAdapter(TasksListService):
             Task(
                 name=t.name,
                 description=t.description,
-                recipients=t.recipients,
+                profile=t.profile,
                 request=t.request,
                 schedule=t.schedule,
-                active=False if not isinstance(t.active, bool) else t.active,
                 oneshot=False if not isinstance(t.oneshot, bool) else t.oneshot,
             )
             for t in task_list

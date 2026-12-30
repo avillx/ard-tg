@@ -50,9 +50,8 @@ class TasksHandler(TelegramHandler, CommandPrompter):
                 [
                     f"### ♻️ {task.name}",
                     f"**Schedule:** {escape_markdown(task.schedule)}",
-                    f"**State:** {'Enabled' if task.active else 'Disabled'}",
                     f"**Execution:** {'Once' if task.oneshot else 'Regular'}",
-                    f"**Recipients:** {','.join(task.recipients)}",
+                    f"**Profile:** {task.profile}",
                     f"**Description:** {escape_markdown(task.description)}",
                 ]
             )

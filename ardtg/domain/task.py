@@ -17,10 +17,9 @@ class TaskError(ARDTGError):
 class Task:
     name: str
     description: str
-    recipients: list[str]
+    profile: str
     schedule: str
     request: str
-    active: bool
     oneshot: bool
 
 
